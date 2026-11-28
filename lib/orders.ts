@@ -1,3 +1,9 @@
+export interface MeasurementSnapshot {
+  name: string;
+  unit: 'cm' | 'in';
+  values: Record<string, number>;
+}
+
 export interface OrderItem {
   style_id: string | null;
   product_id: string | null;
@@ -6,12 +12,17 @@ export interface OrderItem {
   price: number;
   quantity: number;
   color: string | null;
+  customization_notes?: string | null;
+  measurement_profile_id?: string | null;
+  /** Copy of the measurements at order time, so later edits/deletes don't change what gets sewn. */
+  measurements?: MeasurementSnapshot | null;
 }
 
 export interface Order {
   id: string;
   user_id: string;
   customer_email: string | null;
+  customer_phone: string | null;
   items: OrderItem[];
   subtotal: number;
   delivery_fee: number;

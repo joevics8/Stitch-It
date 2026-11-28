@@ -3,6 +3,7 @@ import { GoogleGenAI } from '@google/genai';
 import { readFile } from 'fs/promises';
 import path from 'path';
 import { validateMeasurements } from '@/lib/measurement-validation';
+import { createClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 
@@ -54,7 +55,38 @@ const RESPONSE_SCHEMA = {
   required: ['unit', 'measurements', 'confidence'],
 };
 
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
+const MAX_REQUESTS_PER_HOUR = 10;
+
 export async function POST(req: NextRequest) {
+  // Only signed-in users may spend AI credit, and not unboundedly.
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Please sign in to get measured.' }, { status: 401 });
+  }
+
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: 'Those photos are too large. Please try again.' }, { status: 413 });
+  }
+
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { count } = await supabase
+    .from('api_usage')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+    .eq('endpoint', 'measure')
+    .gte('created_at', since);
+  if ((count ?? 0) >= MAX_REQUESTS_PER_HOUR) {
+    return NextResponse.json(
+      { error: 'You have reached the hourly limit for measurements. Please try again later.' },
+      { status: 429 }
+    );
+  }
+  await supabase.from('api_usage').insert({ user_id: user.id, endpoint: 'measure' });
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: 'Server is missing GEMINI_API_KEY.' }, { status: 500 });
