@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Script from 'next/script';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,12 +25,14 @@ export function CheckoutForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [items, setItems] = useState<CartItem[]>([]);
+  const [profiles, setProfiles] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState('');
   const [state, setState] = useState('');
   const [lga, setLga] = useState('');
   const [town, setTown] = useState('');
   const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
   const [express, setExpress] = useState(searchParams.get('express') === '1');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
@@ -44,9 +47,11 @@ export function CheckoutForm() {
     Promise.all([
       supabase.from('cart_items').select('*, styles(*), products(*)').order('created_at', { ascending: false }),
       supabase.auth.getUser(),
-    ]).then(([cartRes, userRes]) => {
+      supabase.from('measurement_profiles').select('id, name').order('created_at', { ascending: false }),
+    ]).then(([cartRes, userRes, profilesRes]) => {
       setItems((cartRes.data as unknown as CartItem[]) ?? []);
       setEmail(userRes.data.user?.email ?? '');
+      setProfiles((profilesRes.data as { id: string; name: string }[]) ?? []);
       setLoading(false);
     });
   }, []);
@@ -56,6 +61,18 @@ export function CheckoutForm() {
   const expressFee = express ? EXPRESS_DELIVERY_FEE : 0;
   const discount = appliedCoupon?.discount ?? 0;
   const total = subtotal + deliveryFee + expressFee - discount;
+  const missingMeasurement = items.some((i) => i.style_id && !i.measurement_profile_id);
+
+  const setItemMeasurement = async (itemId: string, profileId: string) => {
+    setItems((prev) =>
+      prev.map((i) => (i.id === itemId ? { ...i, measurement_profile_id: profileId || null } : i))
+    );
+    const supabase = createClient();
+    await supabase
+      .from('cart_items')
+      .update({ measurement_profile_id: profileId || null })
+      .eq('id', itemId);
+  };
 
   const handleApplyCoupon = async () => {
     if (!couponInput.trim()) return;
@@ -87,6 +104,14 @@ export function CheckoutForm() {
       setError('Please fill in your delivery state and address.');
       return;
     }
+    if (!/^\+?[0-9][0-9\s-]{6,17}$/.test(phone.trim())) {
+      setError('Please enter a valid phone number so we can reach you about delivery.');
+      return;
+    }
+    if (missingMeasurement) {
+      setError('Please choose measurements for each outfit before placing your order.');
+      return;
+    }
     if (!email) {
       setError('Your account has no email on file — please contact support.');
       return;
@@ -111,6 +136,7 @@ export function CheckoutForm() {
           deliveryAddress: address,
           expressDelivery: express,
           couponCode: appliedCoupon?.code,
+          customerPhone: phone,
         }),
       });
       const data = await res.json();
@@ -206,6 +232,48 @@ export function CheckoutForm() {
         </div>
       </div>
 
+      {items.some((i) => i.style_id) && (
+        <div className="mb-6">
+          <p className="text-sm font-semibold mb-2">Measurements for your outfit</p>
+          <div className="space-y-3">
+            {items
+              .filter((i) => i.style_id)
+              .map((item) => (
+                <div key={item.id}>
+                  <Label className="text-xs">
+                    {item.styles?.name}
+                    {item.color ? ` (${item.color})` : ''}
+                  </Label>
+                  {profiles.length === 0 ? (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      No saved measurements yet.{' '}
+                      <Link href="/measure" className="text-[hsl(var(--verified))] font-medium">
+                        Get measured first &rarr;
+                      </Link>
+                    </p>
+                  ) : (
+                    <select
+                      value={item.measurement_profile_id ?? ''}
+                      onChange={(e) => setItemMeasurement(item.id, e.target.value)}
+                      className="mt-1 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+                    >
+                      <option value="">Select measurements</option>
+                      {profiles.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {item.customization_notes && (
+                    <p className="text-xs text-muted-foreground mt-1">{item.customization_notes}</p>
+                  )}
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
       <div className="space-y-4 mb-6">
         <p className="text-sm font-semibold">Delivery Address</p>
         <div>
@@ -238,6 +306,17 @@ export function CheckoutForm() {
             onChange={(e) => setAddress(e.target.value)}
             rows={2}
             className="mt-1 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Phone number (for delivery)</Label>
+          <Input
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="e.g. 0803 123 4567"
+            className="mt-1"
           />
         </div>
         <label className="flex items-center gap-2 text-sm">

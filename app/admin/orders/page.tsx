@@ -73,7 +73,7 @@ export default async function AdminOrdersPage({
                 <tr key={order.id}>
                   <td className="px-4 py-3 whitespace-nowrap">{formatDate(order.created_at)}</td>
                   <td className="px-4 py-3">
-                    <Link href={`/orders/${order.id}`} className="text-[hsl(var(--verified))]">
+                    <Link href={`/admin/orders/${order.id}`} className="text-[hsl(var(--verified))]">
                       {order.customer_email ?? '—'}
                     </Link>
                   </td>
