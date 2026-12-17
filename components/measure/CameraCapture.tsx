@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, RefreshCcw, X, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { normalizeGravity, tiltDegrees, NEGLIGIBLE_TILT_DEG, MAX_CORRECTABLE_TILT_DEG, type TiltMeta } from '@/lib/tilt';
 
 interface Props {
   label: string;
-  onCapture: (dataUrl: string) => void;
+  /** meta is the camera's tilt at the moment of capture (undefined if the device has no motion sensor). */
+  onCapture: (dataUrl: string, meta?: TiltMeta) => void;
   onClose: () => void;
   /** Called when the camera can't be opened, so the caller can fall back to the file picker. */
   onUnavailable: () => void;
@@ -24,35 +26,32 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [count, setCount] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
-  // Degrees away from upright portrait; null when the device has no motion sensor.
+  // Smoothed "up" direction in the device frame, from the accelerometer.
+  // Tilt is measured, shown, and later corrected in the photo — never a blocker.
+  const gravityRef = useRef<[number, number, number] | null>(null);
   const [tilt, setTilt] = useState<number | null>(null);
-  const MAX_TILT = 6;
-  const tiltOk = tilt === null || tilt <= MAX_TILT;
 
   useEffect(() => {
-    const onOrient = (e: DeviceOrientationEvent) => {
-      if (e.beta === null || window.innerWidth > window.innerHeight) {
+    const onMotion = (e: DeviceMotionEvent) => {
+      const g = e.accelerationIncludingGravity;
+      const u = g ? normalizeGravity({ x: g.x, y: g.y, z: g.z }) : null;
+      if (!u) {
+        gravityRef.current = null;
         setTilt(null);
         return;
       }
-      // Upright portrait: beta ≈ 90. Roll (gamma) adds to the error.
-      setTilt(Math.round(Math.hypot(e.beta - 90, e.gamma ?? 0)));
+      const prev = gravityRef.current;
+      const k = 0.2; // low-pass so hand tremor doesn't flicker the readout
+      const sm: [number, number, number] = prev
+        ? [prev[0] + k * (u[0] - prev[0]), prev[1] + k * (u[1] - prev[1]), prev[2] + k * (u[2] - prev[2])]
+        : u;
+      const n = Math.hypot(...sm);
+      gravityRef.current = [sm[0] / n, sm[1] / n, sm[2] / n];
+      setTilt(Math.round(tiltDegrees(gravityRef.current).total * 10) / 10);
     };
-    window.addEventListener('deviceorientation', onOrient);
-    return () => window.removeEventListener('deviceorientation', onOrient);
+    window.addEventListener('devicemotion', onMotion);
+    return () => window.removeEventListener('devicemotion', onMotion);
   }, []);
-
-  // iOS only delivers orientation events after an explicit permission grant.
-  const requestMotion = async () => {
-    const D = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
-    if (typeof D.requestPermission === 'function') {
-      try {
-        await D.requestPermission();
-      } catch {
-        /* user declined — tilt check simply stays off */
-      }
-    }
-  };
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -101,8 +100,8 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
     ctx.drawImage(video, 0, 0);
     const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
     stop();
-    onCapture(dataUrl);
-  }, [onCapture, stop]);
+    onCapture(dataUrl, gravityRef.current ? { gravity: gravityRef.current, facing } : undefined);
+  }, [onCapture, stop, facing]);
 
   useEffect(() => {
     if (count === null) return;
@@ -144,11 +143,19 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
         </svg>
         {tilt !== null && (
           <div
-            className={`absolute top-2 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs font-mono ${
-              tiltOk ? 'bg-green-600/80 text-white' : 'bg-red-600/90 text-white'
+            className={`absolute top-2 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs font-mono text-white ${
+              tilt < NEGLIGIBLE_TILT_DEG
+                ? 'bg-green-600/80'
+                : tilt <= MAX_CORRECTABLE_TILT_DEG
+                ? 'bg-amber-600/90'
+                : 'bg-red-600/90'
             }`}
           >
-            {tiltOk ? 'Level' : `Tilted ${tilt}° — stand the phone upright`}
+            {tilt < NEGLIGIBLE_TILT_DEG
+              ? 'Level'
+              : tilt <= MAX_CORRECTABLE_TILT_DEG
+              ? `Tilt ${tilt.toFixed(1)}° — will be corrected`
+              : `Tilt ${tilt.toFixed(0)}° — too steep to correct, please level`}
           </div>
         )}
         {count !== null && count > 0 && (
@@ -174,7 +181,7 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
           </Button>
           {count === null ? (
             <>
-              <Button className="flex-1" onClick={async () => { await requestMotion(); setCount(COUNTDOWN_SECONDS); }} disabled={!ready || !tiltOk}>
+              <Button className="flex-1" onClick={() => setCount(COUNTDOWN_SECONDS)} disabled={!ready}>
                 <Timer className="h-4 w-4 mr-2" /> Start {COUNTDOWN_SECONDS}s timer
               </Button>
               <Button variant="outline" className="shrink-0" onClick={snap} disabled={!ready} aria-label="Take photo now">

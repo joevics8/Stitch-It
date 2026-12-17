@@ -18,12 +18,16 @@ import {
 } from '@/lib/pose';
 import { computeGeometricMeasurements } from '@/lib/body-geometry';
 import { CameraCapture } from '@/components/measure/CameraCapture';
+import { rectifyTilt, type TiltMeta } from '@/lib/tilt';
 import { createClient } from '@/lib/supabase/client';
 
 type Step = 'height' | 'front' | 'side' | 'analyzing' | 'review' | 'result';
 
 interface CapturedShot {
+  /** Image sent for measurement — tilt-corrected when a correction was applied. */
   dataUrl: string;
+  /** What the user actually took, for the review screen. */
+  previewUrl: string;
   landmarks: NamedLandmark[];
   hasCriticalIssue: boolean;
 }
@@ -58,6 +62,9 @@ export function MeasureFlow() {
   const [displayUnit, setDisplayUnit] = useState<'cm' | 'in'>('cm');
   const [rawFrontDataUrl, setRawFrontDataUrl] = useState<string | null>(null);
   const [rawSideDataUrl, setRawSideDataUrl] = useState<string | null>(null);
+  const [frontMeta, setFrontMeta] = useState<TiltMeta | undefined>(undefined);
+  const [sideMeta, setSideMeta] = useState<TiltMeta | undefined>(undefined);
+  const [tiltNotes, setTiltNotes] = useState<string[]>([]);
   const [front, setFront] = useState<CapturedShot | null>(null);
   const [side, setSide] = useState<CapturedShot | null>(null);
   const [busy, setBusy] = useState(false);
@@ -82,6 +89,11 @@ export function MeasureFlow() {
 
   const openCameraFor = (slot: 'front' | 'side') => {
     pendingSlot.current = slot;
+    // iOS only delivers motion data after a permission prompt tied to a tap.
+    const DM = (typeof DeviceMotionEvent !== 'undefined' ? DeviceMotionEvent : null) as unknown as {
+      requestPermission?: () => Promise<string>;
+    } | null;
+    if (DM && typeof DM.requestPermission === 'function') DM.requestPermission().catch(() => {});
     // Prefer the in-page camera (self-timer + outline); fall back to the
     // native camera picker where getUserMedia isn't available.
     if (typeof navigator !== 'undefined' && !!navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
@@ -91,11 +103,13 @@ export function MeasureFlow() {
     }
   };
 
-  const acceptPhoto = useCallback((slot: 'front' | 'side', dataUrl: string) => {
+  const acceptPhoto = useCallback((slot: 'front' | 'side', dataUrl: string, meta?: TiltMeta) => {
     if (slot === 'front') {
+      setFrontMeta(meta);
       setRawFrontDataUrl(dataUrl);
       setStep('side');
     } else {
+      setSideMeta(meta);
       setRawSideDataUrl(dataUrl);
       setStep('analyzing');
     }
@@ -138,8 +152,17 @@ export function MeasureFlow() {
         detectBody(frontPrepared.canvas),
         detectBody(sidePrepared.canvas),
       ]);
-      const frontLandmarks = frontBody.landmarks;
-      const sideLandmarks = sideBody.landmarks;
+      // Re-project each photo to a level camera using the tilt recorded at capture.
+      const frontFix = rectifyTilt(frontPrepared.canvas, frontBody.landmarks, frontBody.silhouette, frontMeta, 'front');
+      const sideFix = rectifyTilt(sidePrepared.canvas, sideBody.landmarks, sideBody.silhouette, sideMeta, 'side');
+      const frontLandmarks = frontFix.landmarks;
+      const sideLandmarks = sideFix.landmarks;
+      const notes: string[] = [];
+      for (const [label, fix] of [['Front', frontFix], ['Side', sideFix]] as const) {
+        if (fix.applied) notes.push(`${label} photo was tilted ${fix.tiltDeg.toFixed(1)}° — corrected.`);
+        else if (fix.skipped === 'too_tilted') notes.push(`${label} photo was tilted ${fix.tiltDeg.toFixed(0)}° — too steep to correct; a level retake will be more accurate.`);
+      }
+      setTiltNotes(notes);
 
       if (frontLandmarks.length === 0 && sideLandmarks.length === 0) {
         setError("Couldn't detect a person in either photo. Make sure your full body is visible and well-lit.");
@@ -185,22 +208,24 @@ export function MeasureFlow() {
       // Silhouette-based measurements, computed here where the masks live.
       // If either mask is missing the server falls back to the AI estimate.
       const geo =
-        frontBody.silhouette && sideBody.silhouette && heightCm
+        frontFix.silhouette && sideFix.silhouette && heightCm
           ? computeGeometricMeasurements(
-              { landmarks: frontLandmarks, silhouette: frontBody.silhouette },
-              { landmarks: sideLandmarks, silhouette: sideBody.silhouette },
+              { landmarks: frontLandmarks, silhouette: frontFix.silhouette },
+              { landmarks: sideLandmarks, silhouette: sideFix.silhouette },
               Number(heightCm)
             )
           : null;
       setGeometric(geo);
 
       setFront({
-        dataUrl: frontPrepared.dataUrl,
+        dataUrl: frontFix.applied ? frontFix.canvas.toDataURL('image/jpeg', 0.85) : frontPrepared.dataUrl,
+        previewUrl: frontPrepared.dataUrl,
         landmarks: frontLandmarks,
         hasCriticalIssue: assessCaptureQuality(frontLandmarks).hasCriticalIssue,
       });
       setSide({
-        dataUrl: sidePrepared.dataUrl,
+        dataUrl: sideFix.applied ? sideFix.canvas.toDataURL('image/jpeg', 0.85) : sidePrepared.dataUrl,
+        previewUrl: sidePrepared.dataUrl,
         landmarks: sideLandmarks,
         hasCriticalIssue: assessCaptureQuality(sideLandmarks).hasCriticalIssue,
       });
@@ -211,7 +236,7 @@ export function MeasureFlow() {
     } finally {
       setBusy(false);
     }
-  }, [rawFrontDataUrl, rawSideDataUrl, heightCm]);
+  }, [rawFrontDataUrl, rawSideDataUrl, heightCm, frontMeta, sideMeta]);
 
   // Kick off analysis as soon as we enter the 'analyzing' step.
   useEffect(() => {
@@ -328,6 +353,9 @@ export function MeasureFlow() {
     setDisplayUnit('cm');
     setRawFrontDataUrl(null);
     setRawSideDataUrl(null);
+    setFrontMeta(undefined);
+    setSideMeta(undefined);
+    setTiltNotes([]);
     setFront(null);
     setSide(null);
     setResult(null);
@@ -342,6 +370,9 @@ export function MeasureFlow() {
   const retakeBoth = () => {
     setRawFrontDataUrl(null);
     setRawSideDataUrl(null);
+    setFrontMeta(undefined);
+    setSideMeta(undefined);
+    setTiltNotes([]);
     setFront(null);
     setSide(null);
     setError(null);
@@ -392,10 +423,10 @@ export function MeasureFlow() {
       {cameraSlot && (
         <CameraCapture
           label={cameraSlot === 'front' ? 'Front-facing photo' : 'Side-facing photo'}
-          onCapture={(dataUrl) => {
+          onCapture={(dataUrl, meta) => {
             const slot = cameraSlot;
             setCameraSlot(null);
-            acceptPhoto(slot, dataUrl);
+            acceptPhoto(slot, dataUrl, meta);
           }}
           onClose={() => setCameraSlot(null)}
           onUnavailable={() => {
@@ -528,15 +559,19 @@ export function MeasureFlow() {
             </div>
           )}
 
+          {tiltNotes.length > 0 && (
+            <p className="mb-3 text-xs text-muted-foreground">{tiltNotes.join(' ')}</p>
+          )}
+
           <div className="grid grid-cols-2 gap-3 mb-5">
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={front.dataUrl} alt="Front pose" className="rounded-sm border border-border w-full aspect-[3/4] object-contain bg-muted" />
+              <img src={front.previewUrl} alt="Front pose" className="rounded-sm border border-border w-full aspect-[3/4] object-contain bg-muted" />
               <p className="text-xs text-center mt-1 text-muted-foreground">Front</p>
             </div>
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={side.dataUrl} alt="Side pose" className="rounded-sm border border-border w-full aspect-[3/4] object-contain bg-muted" />
+              <img src={side.previewUrl} alt="Side pose" className="rounded-sm border border-border w-full aspect-[3/4] object-contain bg-muted" />
               <p className="text-xs text-center mt-1 text-muted-foreground">Side</p>
             </div>
           </div>
