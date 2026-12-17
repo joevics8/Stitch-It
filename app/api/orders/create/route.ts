@@ -5,6 +5,7 @@ import { EXPRESS_DELIVERY_FEE, type MeasurementSnapshot, type OrderItem } from '
 import { MEASUREMENT_FIELDS, type MeasurementProfile } from '@/lib/measurements';
 import type { CartItem } from '@/lib/styles';
 import { lineItemInfo } from '@/lib/cart';
+import { allowRequest } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +37,10 @@ export async function POST(req: NextRequest) {
 
   if (!user) {
     return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  }
+
+  if (!(await allowRequest(supabase, user.id, 'order_create', 20))) {
+    return NextResponse.json({ error: 'Too many order attempts. Please try again later.' }, { status: 429 });
   }
 
   const body = await req.json().catch(() => null);
@@ -76,6 +81,18 @@ export async function POST(req: NextRequest) {
   const cartItems = (cartData ?? []) as unknown as CartItem[];
   if (cartItems.length === 0) {
     return NextResponse.json({ error: 'Your bag is empty.' }, { status: 400 });
+  }
+
+  // Quantities come from a user-writable table: never trust them.
+  if (cartItems.some((c) => !Number.isInteger(c.quantity) || c.quantity < 1 || c.quantity > 20)) {
+    return NextResponse.json({ error: 'Your bag has an invalid quantity. Please review it.' }, { status: 400 });
+  }
+
+  // Only items that are still on sale can be ordered.
+  const unavailable = cartItems.filter((c) => (c.styles && !c.styles.is_active) || (c.products && !c.products.is_active));
+  if (unavailable.length > 0) {
+    const names = unavailable.map((c) => c.styles?.name ?? c.products?.name ?? 'an item').join(', ');
+    return NextResponse.json({ error: `No longer available: ${names}. Please remove it from your bag.` }, { status: 400 });
   }
 
   // Made-to-measure styles can't be sewn without measurements.

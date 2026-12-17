@@ -1,5 +1,5 @@
 import './globals.css';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
@@ -17,12 +17,6 @@ export const metadata: Metadata = {
     template: '%s | Stitch-It',
   },
   description: 'Take a front and side photo, enter your height, and get your body measurements estimated for tailoring — no tape measure needed.',
-  themeColor: '#0F1B33',
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 1,
-  },
   icons: {
     icon: '/favicon.ico',
     apple: '/apple-touch-icon.png',
@@ -42,7 +36,13 @@ export const metadata: Metadata = {
     images: ['/og-image.png'],
   },
   robots: { index: true, follow: true },
-  alternates: { canonical: siteUrl },
+};
+
+// No maximumScale: pinch-zoom must stay available for accessibility.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#0F1B33',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

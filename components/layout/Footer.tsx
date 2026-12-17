@@ -55,7 +55,7 @@ export function Footer() {
       <div className="border-t border-white/10">
         <p className="max-w-6xl mx-auto px-4 py-5 text-xs text-[hsl(var(--paper))]/50">
           © {new Date().getFullYear()} Stitch-It. Measurements are AI-estimated and may vary from
-          a professional tailor's tape measurement.
+          a professional tailor&apos;s tape measurement.
         </p>
       </div>
     </footer>

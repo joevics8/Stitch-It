@@ -27,6 +27,7 @@ export function CartItemRow({ item }: { item: CartItem }) {
       handleRemove();
       return;
     }
+    if (next > 20) return;
     setBusy(true);
     const supabase = createClient();
     await supabase.from('cart_items').update({ quantity: next }).eq('id', item.id);

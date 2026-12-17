@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { createClient } from '@/lib/supabase/client';
+import { safeRedirectPath } from '@/lib/safe-redirect';
 
 type Mode = 'sign-in' | 'sign-up';
 
@@ -41,7 +42,7 @@ export function LoginForm({ redirectTo = '/measurements' }: { redirectTo?: strin
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
         if (signInError) throw signInError;
-        router.push(redirectTo);
+        router.push(safeRedirectPath(redirectTo));
         router.refresh();
       }
     } catch (err) {

@@ -8,6 +8,7 @@ import type { Style } from '@/lib/styles';
 export const metadata: Metadata = {
   title: 'Stitch-It — Get Measured, Get Styled',
   description: 'Get your measurements from two photos, browse styles, or request a custom design — all in one place.',
+  alternates: { canonical: '/' },
 };
 
 export const revalidate = 300;

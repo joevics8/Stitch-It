@@ -1,3 +1,4 @@
+import { safeRedirectPath } from '@/lib/safe-redirect';
 import { Metadata } from 'next';
 import { LoginForm } from '@/components/auth/LoginForm';
 
@@ -10,5 +11,5 @@ export default function LoginPage({
 }: {
   searchParams: { redirect?: string };
 }) {
-  return <LoginForm redirectTo={searchParams.redirect || '/measurements'} />;
+  return <LoginForm redirectTo={safeRedirectPath(searchParams.redirect)} />;
 }
