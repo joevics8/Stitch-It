@@ -82,6 +82,21 @@ export default async function AdminOrderSheetPage({ params }: { params: { id: st
                 <p className="text-xs font-semibold mb-1">
                   Measurements: {item.measurements.name} ({item.measurements.unit})
                 </p>
+                {item.measurements.source === 'photo' && (
+                  <p
+                    className={`text-xs mb-2 rounded-sm border p-2 ${
+                      item.measurements.confidence === 'high'
+                        ? 'border-border text-muted-foreground'
+                        : 'border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 text-[hsl(var(--rust))]'
+                    }`}
+                  >
+                    Photo-measured, confidence: {item.measurements.confidence ?? 'unknown'}.{' '}
+                    {item.measurements.confidence === 'high'
+                      ? 'Spot-check before cutting.'
+                      : 'Confirm key numbers with the customer before cutting.'}
+                    {item.measurements.notes ? ` ${item.measurements.notes}` : ''}
+                  </p>
+                )}
                 <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
                   {Object.entries(item.measurements.values).map(([key, value]) => (
                     <div key={key} className="flex justify-between border-b border-border/50 py-0.5">

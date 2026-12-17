@@ -16,6 +16,7 @@ async function createLandmarker(delegate: 'GPU' | 'CPU'): Promise<PoseLandmarker
     },
     runningMode: 'IMAGE',
     numPoses: 1,
+    outputSegmentationMasks: true,
   });
 }
 
@@ -87,23 +88,50 @@ export function assessCaptureQuality(landmarks: NamedLandmark[]): CaptureQuality
   return { lowConfidencePoints, hasCriticalIssue };
 }
 
+export interface BodyDetection {
+  landmarks: NamedLandmark[];
+  /** Binary person mask at the analysed image's resolution, or null if unavailable. */
+  silhouette: { width: number; height: number; data: Uint8Array } | null;
+}
+
 /**
- * Runs pose detection on prepared image source (canvas, from prepareImage)
- * and returns the named landmarks we care about, including MediaPipe's
- * visibility score for each point.
+ * Runs pose detection on a prepared canvas and returns the named landmarks
+ * (with MediaPipe's visibility score) plus the person's segmentation mask.
  */
-export async function detectPoseLandmarks(
-  source: HTMLImageElement | HTMLCanvasElement
-): Promise<NamedLandmark[]> {
+export async function detectBody(source: HTMLImageElement | HTMLCanvasElement): Promise<BodyDetection> {
   const landmarker = await getLandmarker();
   const result = landmarker.detect(source);
   const pose = result.landmarks?.[0];
-  if (!pose) return [];
+  if (!pose) {
+    result.segmentationMasks?.forEach((m) => m.close());
+    return { landmarks: [], silhouette: null };
+  }
 
-  return Object.entries(RELEVANT_LANDMARKS).map(([indexStr, name]) => {
+  const landmarks = Object.entries(RELEVANT_LANDMARKS).map(([indexStr, name]) => {
     const point = pose[Number(indexStr)];
     return { name, x: point.x, y: point.y, z: point.z, visibility: point.visibility };
   });
+
+  let silhouette: BodyDetection['silhouette'] = null;
+  const mask = result.segmentationMasks?.[0];
+  if (mask) {
+    try {
+      const f = mask.getAsFloat32Array();
+      const data = new Uint8Array(f.length);
+      for (let i = 0; i < f.length; i++) data[i] = f[i] > 0.5 ? 1 : 0;
+      silhouette = { width: mask.width, height: mask.height, data };
+    } catch {
+      silhouette = null;
+    }
+  }
+  result.segmentationMasks?.forEach((m) => m.close());
+  return { landmarks, silhouette };
+}
+
+export async function detectPoseLandmarks(
+  source: HTMLImageElement | HTMLCanvasElement
+): Promise<NamedLandmark[]> {
+  return (await detectBody(source)).landmarks;
 }
 
 export function loadImage(src: string): Promise<HTMLImageElement> {

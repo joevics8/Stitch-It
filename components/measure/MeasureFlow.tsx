@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import {
-  detectPoseLandmarks,
+  detectBody,
   prepareImage,
   assessCaptureQuality,
   preloadPoseModel,
@@ -16,6 +16,7 @@ import {
   checkPosePair,
   type NamedLandmark,
 } from '@/lib/pose';
+import { computeGeometricMeasurements } from '@/lib/body-geometry';
 import { CameraCapture } from '@/components/measure/CameraCapture';
 import { createClient } from '@/lib/supabase/client';
 
@@ -33,6 +34,8 @@ interface MeasurementResult {
   confidence: 'low' | 'medium' | 'high';
   notes?: string;
   warnings?: string[];
+  raw_measurements?: Record<string, number>;
+  source?: 'geometry' | 'ai';
 }
 
 async function fileToDataUrl(file: File): Promise<string> {
@@ -51,6 +54,7 @@ export function MeasureFlow() {
   const [heightMode, setHeightMode] = useState<'cm' | 'ft'>('cm');
   const [feet, setFeet] = useState('');
   const [inch, setInch] = useState('');
+  const [geometric, setGeometric] = useState<Record<string, number> | null>(null);
   const [displayUnit, setDisplayUnit] = useState<'cm' | 'in'>('cm');
   const [rawFrontDataUrl, setRawFrontDataUrl] = useState<string | null>(null);
   const [rawSideDataUrl, setRawSideDataUrl] = useState<string | null>(null);
@@ -130,10 +134,12 @@ export function MeasureFlow() {
         prepareImage(rawFrontDataUrl),
         prepareImage(rawSideDataUrl),
       ]);
-      const [frontLandmarks, sideLandmarks] = await Promise.all([
-        detectPoseLandmarks(frontPrepared.canvas),
-        detectPoseLandmarks(sidePrepared.canvas),
+      const [frontBody, sideBody] = await Promise.all([
+        detectBody(frontPrepared.canvas),
+        detectBody(sidePrepared.canvas),
       ]);
+      const frontLandmarks = frontBody.landmarks;
+      const sideLandmarks = sideBody.landmarks;
 
       if (frontLandmarks.length === 0 && sideLandmarks.length === 0) {
         setError("Couldn't detect a person in either photo. Make sure your full body is visible and well-lit.");
@@ -176,6 +182,18 @@ export function MeasureFlow() {
         return;
       }
 
+      // Silhouette-based measurements, computed here where the masks live.
+      // If either mask is missing the server falls back to the AI estimate.
+      const geo =
+        frontBody.silhouette && sideBody.silhouette && heightCm
+          ? computeGeometricMeasurements(
+              { landmarks: frontLandmarks, silhouette: frontBody.silhouette },
+              { landmarks: sideLandmarks, silhouette: sideBody.silhouette },
+              Number(heightCm)
+            )
+          : null;
+      setGeometric(geo);
+
       setFront({
         dataUrl: frontPrepared.dataUrl,
         landmarks: frontLandmarks,
@@ -193,7 +211,7 @@ export function MeasureFlow() {
     } finally {
       setBusy(false);
     }
-  }, [rawFrontDataUrl, rawSideDataUrl]);
+  }, [rawFrontDataUrl, rawSideDataUrl, heightCm]);
 
   // Kick off analysis as soon as we enter the 'analyzing' step.
   useEffect(() => {
@@ -215,6 +233,7 @@ export function MeasureFlow() {
           heightCm: Number(heightCm),
           front: { image: front.dataUrl, landmarks: front.landmarks },
           side: { image: side.dataUrl, landmarks: side.landmarks },
+          geometric: geometric ?? undefined,
         }),
       });
 
@@ -279,9 +298,13 @@ export function MeasureFlow() {
           arm_length: m.sleeve_length ?? null,
           inseam: m.inseam ?? null,
           neck: m.neck ?? null,
+          arm_hole: m.arm_hole ?? null,
+          thigh: m.thigh ?? null,
+          rise: m.rise ?? null,
+          trouser_length: m.trouser_length ?? null,
           ai_confidence: result.confidence,
           ai_notes: result.notes ?? null,
-          ai_raw_measurements: result.measurements,
+          ai_raw_measurements: result.raw_measurements ?? result.measurements,
         })
         .select('id')
         .single();
@@ -299,6 +322,7 @@ export function MeasureFlow() {
   const startOver = () => {
     setStep('height');
     setHeightCm('');
+    setGeometric(null);
     setFeet('');
     setInch('');
     setDisplayUnit('cm');

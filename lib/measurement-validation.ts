@@ -10,6 +10,10 @@ const RATIO_BOUNDS: Record<string, [number, number]> = {
   sleeve_length: [0.24, 0.58],
   inseam: [0.33, 0.56],
   neck: [0.12, 0.24],
+  arm_hole: [0.17, 0.4],
+  thigh: [0.18, 0.46],
+  rise: [0.1, 0.3],
+  trouser_length: [0.42, 0.68],
 };
 
 // Absolute bounds (cm) as a second net independent of height, in case
@@ -22,6 +26,10 @@ const ABSOLUTE_BOUNDS: Record<string, [number, number]> = {
   sleeve_length: [35, 95],
   inseam: [45, 110],
   neck: [25, 55],
+  arm_hole: [30, 75],
+  thigh: [30, 95],
+  rise: [15, 45],
+  trouser_length: [60, 125],
 };
 
 export interface ValidationResult {

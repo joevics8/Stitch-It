@@ -24,6 +24,35 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [count, setCount] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
+  // Degrees away from upright portrait; null when the device has no motion sensor.
+  const [tilt, setTilt] = useState<number | null>(null);
+  const MAX_TILT = 6;
+  const tiltOk = tilt === null || tilt <= MAX_TILT;
+
+  useEffect(() => {
+    const onOrient = (e: DeviceOrientationEvent) => {
+      if (e.beta === null || window.innerWidth > window.innerHeight) {
+        setTilt(null);
+        return;
+      }
+      // Upright portrait: beta ≈ 90. Roll (gamma) adds to the error.
+      setTilt(Math.round(Math.hypot(e.beta - 90, e.gamma ?? 0)));
+    };
+    window.addEventListener('deviceorientation', onOrient);
+    return () => window.removeEventListener('deviceorientation', onOrient);
+  }, []);
+
+  // iOS only delivers orientation events after an explicit permission grant.
+  const requestMotion = async () => {
+    const D = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
+    if (typeof D.requestPermission === 'function') {
+      try {
+        await D.requestPermission();
+      } catch {
+        /* user declined — tilt check simply stays off */
+      }
+    }
+  };
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -113,6 +142,15 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
             <path d="M34 36 H66 L72 100 H60 V190 H52 V110 H48 V190 H40 V100 H28 Z" />
           </g>
         </svg>
+        {tilt !== null && (
+          <div
+            className={`absolute top-2 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs font-mono ${
+              tiltOk ? 'bg-green-600/80 text-white' : 'bg-red-600/90 text-white'
+            }`}
+          >
+            {tiltOk ? 'Level' : `Tilted ${tilt}° — stand the phone upright`}
+          </div>
+        )}
         {count !== null && count > 0 && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <span className="text-white text-8xl font-bold drop-shadow-lg">{count}</span>
@@ -136,7 +174,7 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
           </Button>
           {count === null ? (
             <>
-              <Button className="flex-1" onClick={() => setCount(COUNTDOWN_SECONDS)} disabled={!ready}>
+              <Button className="flex-1" onClick={async () => { await requestMotion(); setCount(COUNTDOWN_SECONDS); }} disabled={!ready || !tiltOk}>
                 <Timer className="h-4 w-4 mr-2" /> Start {COUNTDOWN_SECONDS}s timer
               </Button>
               <Button variant="outline" className="shrink-0" onClick={snap} disabled={!ready} aria-label="Take photo now">

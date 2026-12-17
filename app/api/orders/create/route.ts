@@ -18,7 +18,14 @@ function snapshotMeasurements(profile: MeasurementProfile): MeasurementSnapshot 
       values[field.key] = Number(raw);
     }
   }
-  return { name: profile.name, unit: profile.unit, values };
+  return {
+    name: profile.name,
+    unit: profile.unit,
+    values,
+    source: profile.source,
+    confidence: profile.ai_confidence,
+    notes: profile.ai_notes,
+  };
 }
 
 export async function POST(req: NextRequest) {

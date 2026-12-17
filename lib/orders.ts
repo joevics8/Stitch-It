@@ -2,6 +2,10 @@ export interface MeasurementSnapshot {
   name: string;
   unit: 'cm' | 'in';
   values: Record<string, number>;
+  /** How the numbers were produced; photo-derived ones need a tailor's check before cutting. */
+  source?: 'manual' | 'photo';
+  confidence?: 'low' | 'medium' | 'high' | null;
+  notes?: string | null;
 }
 
 export interface OrderItem {
