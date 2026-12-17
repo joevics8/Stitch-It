@@ -4,24 +4,39 @@ import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 
 let landmarkerPromise: Promise<PoseLandmarker> | null = null;
 
+async function createLandmarker(delegate: 'GPU' | 'CPU'): Promise<PoseLandmarker> {
+  const vision = await FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.17/wasm'
+  );
+  return PoseLandmarker.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath:
+        'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
+      delegate,
+    },
+    runningMode: 'IMAGE',
+    numPoses: 1,
+  });
+}
+
 function getLandmarker(): Promise<PoseLandmarker> {
   if (!landmarkerPromise) {
-    landmarkerPromise = (async () => {
-      const vision = await FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.17/wasm'
-      );
-      return PoseLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath:
-            'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
-          delegate: 'GPU',
-        },
-        runningMode: 'IMAGE',
-        numPoses: 1,
+    // Some phones lack a usable WebGL/GPU delegate — fall back to CPU
+    // instead of failing the whole flow. Clear the cache on total failure
+    // so a retry actually retries.
+    landmarkerPromise = createLandmarker('GPU')
+      .catch(() => createLandmarker('CPU'))
+      .catch((err) => {
+        landmarkerPromise = null;
+        throw err;
       });
-    })();
   }
   return landmarkerPromise;
+}
+
+/** Start downloading the model early (e.g. on the height step) so analysis is fast. */
+export function preloadPoseModel(): void {
+  getLandmarker().catch(() => {});
 }
 
 export interface NamedLandmark {
@@ -129,4 +144,51 @@ export async function prepareImage(src: string): Promise<PreparedImage> {
   ctx.drawImage(img, 0, 0, width, height);
 
   return { canvas, dataUrl: canvas.toDataURL('image/jpeg', 0.85) };
+}
+
+export interface FramingCheck {
+  ok: boolean;
+  problem: string | null;
+}
+
+const byName = (landmarks: NamedLandmark[], name: string) => landmarks.find((l) => l.name === name);
+
+/**
+ * Scale accuracy depends on the whole body being in frame. Flags photos where
+ * the head or feet are cut off, or the person is too small in the frame.
+ */
+export function checkFullBodyFraming(landmarks: NamedLandmark[]): FramingCheck {
+  const nose = byName(landmarks, 'nose');
+  const ankles = ['left_ankle', 'right_ankle'].map((n) => byName(landmarks, n)).filter(Boolean) as NamedLandmark[];
+  if (!nose || ankles.length === 0) return { ok: false, problem: 'We could not see your whole body.' };
+
+  const lowestAnkle = Math.max(...ankles.map((a) => a.y));
+  if (nose.y < 0.02) return { ok: false, problem: 'Your head is cut off at the top of the photo.' };
+  if (lowestAnkle > 0.98 || ankles.some((a) => a.visibility < 0.4)) {
+    return { ok: false, problem: 'Your feet are cut off or hidden. Step back so your whole body fits.' };
+  }
+  if (lowestAnkle - nose.y < 0.55) {
+    return { ok: false, problem: 'You look too small in the frame. Move a little closer.' };
+  }
+  return { ok: true, problem: null };
+}
+
+/** Horizontal distance between the shoulders, normalised 0-1. */
+export function shoulderSpan(landmarks: NamedLandmark[]): number {
+  const l = byName(landmarks, 'left_shoulder');
+  const r = byName(landmarks, 'right_shoulder');
+  if (!l || !r) return 0;
+  return Math.abs(l.x - r.x);
+}
+
+/**
+ * Checks the pair is really one front-on and one side-on shot. A person
+ * facing the camera has a wide shoulder span; side-on it collapses.
+ */
+export function checkPosePair(front: NamedLandmark[], side: NamedLandmark[]): FramingCheck {
+  const f = shoulderSpan(front);
+  const s = shoulderSpan(side);
+  if (f < 0.1) return { ok: false, problem: 'The front photo does not look front-facing. Face the camera directly.' };
+  if (s > f * 0.7) return { ok: false, problem: 'The side photo does not look side-on. Turn a full 90°.' };
+  return { ok: true, problem: null };
 }

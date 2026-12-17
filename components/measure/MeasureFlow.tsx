@@ -7,7 +7,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { detectPoseLandmarks, prepareImage, assessCaptureQuality, type NamedLandmark } from '@/lib/pose';
+import {
+  detectPoseLandmarks,
+  prepareImage,
+  assessCaptureQuality,
+  preloadPoseModel,
+  checkFullBodyFraming,
+  checkPosePair,
+  type NamedLandmark,
+} from '@/lib/pose';
+import { CameraCapture } from '@/components/measure/CameraCapture';
 import { createClient } from '@/lib/supabase/client';
 
 type Step = 'height' | 'front' | 'side' | 'analyzing' | 'review' | 'result';
@@ -56,11 +65,33 @@ export function MeasureFlow() {
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const pendingSlot = useRef<'front' | 'side' | null>(null);
+  const [cameraSlot, setCameraSlot] = useState<'front' | 'side' | null>(null);
+
+  // Warm the pose model while the user is still entering their height.
+  useEffect(() => {
+    preloadPoseModel();
+  }, []);
 
   const openCameraFor = (slot: 'front' | 'side') => {
     pendingSlot.current = slot;
-    cameraInputRef.current?.click();
+    // Prefer the in-page camera (self-timer + outline); fall back to the
+    // native camera picker where getUserMedia isn't available.
+    if (typeof navigator !== 'undefined' && !!navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+      setCameraSlot(slot);
+    } else {
+      cameraInputRef.current?.click();
+    }
   };
+
+  const acceptPhoto = useCallback((slot: 'front' | 'side', dataUrl: string) => {
+    if (slot === 'front') {
+      setRawFrontDataUrl(dataUrl);
+      setStep('side');
+    } else {
+      setRawSideDataUrl(dataUrl);
+      setStep('analyzing');
+    }
+  }, []);
 
   const openUploadFor = (slot: 'front' | 'side') => {
     pendingSlot.current = slot;
@@ -77,17 +108,11 @@ export function MeasureFlow() {
     setError(null);
     try {
       const dataUrl = await fileToDataUrl(file);
-      if (slot === 'front') {
-        setRawFrontDataUrl(dataUrl);
-        setStep('side');
-      } else {
-        setRawSideDataUrl(dataUrl);
-        setStep('analyzing');
-      }
+      acceptPhoto(slot, dataUrl);
     } catch {
       setError('Something went wrong reading that photo. Please try again.');
     }
-  }, []);
+  }, [acceptPhoto]);
 
   // Runs once both photos are in hand. Each photo is downscaled and
   // decoded through a canvas (which also normalizes EXIF orientation)
@@ -121,6 +146,29 @@ export function MeasureFlow() {
         setError("Couldn't detect a person in the side photo. Please retake it.");
         setRawSideDataUrl(null);
         setStep('side');
+        return;
+      }
+
+      const frontFraming = checkFullBodyFraming(frontLandmarks);
+      if (!frontFraming.ok) {
+        setError(`Front photo: ${frontFraming.problem} Please retake it.`);
+        setRawFrontDataUrl(null);
+        setStep('front');
+        return;
+      }
+      const sideFraming = checkFullBodyFraming(sideLandmarks);
+      if (!sideFraming.ok) {
+        setError(`Side photo: ${sideFraming.problem} Please retake it.`);
+        setRawSideDataUrl(null);
+        setStep('side');
+        return;
+      }
+      const pair = checkPosePair(frontLandmarks, sideLandmarks);
+      if (!pair.ok) {
+        setError(`${pair.problem} Please retake both photos.`);
+        setRawFrontDataUrl(null);
+        setRawSideDataUrl(null);
+        setStep('front');
         return;
       }
 
@@ -288,6 +336,22 @@ export function MeasureFlow() {
         onChange={handleFileChange}
       />
 
+      {cameraSlot && (
+        <CameraCapture
+          label={cameraSlot === 'front' ? 'Front-facing photo' : 'Side-facing photo'}
+          onCapture={(dataUrl) => {
+            const slot = cameraSlot;
+            setCameraSlot(null);
+            acceptPhoto(slot, dataUrl);
+          }}
+          onClose={() => setCameraSlot(null)}
+          onUnavailable={() => {
+            setCameraSlot(null);
+            setError('Could not open the camera. Allow camera access, or upload a photo instead.');
+          }}
+        />
+      )}
+
       <p className="text-xs uppercase tracking-[0.14em] font-mono text-[hsl(var(--verified))] mb-2">
         Stitch-It
       </p>
@@ -343,7 +407,7 @@ export function MeasureFlow() {
             {step === 'front' ? 'Photo 1 of 2' : 'Photo 2 of 2'}
           </p>
           <ul className="text-xs text-muted-foreground text-left mt-1 mb-5 space-y-1.5 list-disc list-inside">
-            <li>Prop your phone up (a shelf, tripod, or a friend) — don&rsquo;t hold it yourself</li>
+            <li>Prop your phone up and use the 10s timer — don&rsquo;t hold it yourself</li>
             <li>Stand 2–3m back, phone at chest height and level</li>
             <li>Wear fitted clothing — no baggy layers</li>
             <li>Stand against a plain background, full body in frame</li>
@@ -352,7 +416,7 @@ export function MeasureFlow() {
           </ul>
           <Button className="w-full" onClick={() => openCameraFor(step)}>
             <Camera className="h-4 w-4 mr-2" />
-            Take photo
+            Open camera
           </Button>
           <Button variant="outline" className="w-full mt-2" onClick={() => openUploadFor(step)}>
             <Upload className="h-4 w-4 mr-2" />
@@ -390,12 +454,12 @@ export function MeasureFlow() {
           <div className="grid grid-cols-2 gap-3 mb-5">
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={front.dataUrl} alt="Front pose" className="rounded-sm border border-border w-full aspect-[3/4] object-cover" />
+              <img src={front.dataUrl} alt="Front pose" className="rounded-sm border border-border w-full aspect-[3/4] object-contain bg-muted" />
               <p className="text-xs text-center mt-1 text-muted-foreground">Front</p>
             </div>
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={side.dataUrl} alt="Side pose" className="rounded-sm border border-border w-full aspect-[3/4] object-cover" />
+              <img src={side.dataUrl} alt="Side pose" className="rounded-sm border border-border w-full aspect-[3/4] object-contain bg-muted" />
               <p className="text-xs text-center mt-1 text-muted-foreground">Side</p>
             </div>
           </div>
@@ -509,7 +573,7 @@ export function MeasureFlow() {
               <Button
                 variant="outline"
                 className="flex-1"
-                onClick={() => router.push(savedProfileId ? `/select-style?measurementId=${savedProfileId}` : '/measurements')}
+                onClick={() => router.push(savedProfileId ? `/styles?measurementId=${savedProfileId}` : '/measurements')}
               >
                 Select a Style
               </Button>
