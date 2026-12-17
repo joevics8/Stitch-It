@@ -48,6 +48,10 @@ export function MeasureFlow() {
   const router = useRouter();
   const [step, setStep] = useState<Step>('height');
   const [heightCm, setHeightCm] = useState('');
+  const [heightMode, setHeightMode] = useState<'cm' | 'ft'>('cm');
+  const [feet, setFeet] = useState('');
+  const [inch, setInch] = useState('');
+  const [displayUnit, setDisplayUnit] = useState<'cm' | 'in'>('cm');
   const [rawFrontDataUrl, setRawFrontDataUrl] = useState<string | null>(null);
   const [rawSideDataUrl, setRawSideDataUrl] = useState<string | null>(null);
   const [front, setFront] = useState<CapturedShot | null>(null);
@@ -224,6 +228,7 @@ export function MeasureFlow() {
       const initialEdits: Record<string, string> = {};
       for (const [key, value] of Object.entries(data.measurements)) {
         initialEdits[key] = String(value);
+        setDisplayUnit('cm');
       }
       setEditedMeasurements(initialEdits);
       setReviewedWarnings(false);
@@ -265,8 +270,8 @@ export function MeasureFlow() {
           user_id: user.id,
           name: profileName.trim(),
           source: 'photo',
-          unit: result.unit,
-          body_height: heightCm ? Number(heightCm) : null,
+          unit: displayUnit,
+          body_height: heightCm ? Number(round1(toDisplay(Number(heightCm), displayUnit))) : null,
           shoulder_width: m.shoulder_width ?? null,
           chest_bust: m.chest ?? null,
           waist: m.waist ?? null,
@@ -294,6 +299,9 @@ export function MeasureFlow() {
   const startOver = () => {
     setStep('height');
     setHeightCm('');
+    setFeet('');
+    setInch('');
+    setDisplayUnit('cm');
     setRawFrontDataUrl(null);
     setRawSideDataUrl(null);
     setFront(null);
@@ -314,6 +322,27 @@ export function MeasureFlow() {
     setSide(null);
     setError(null);
     setStep('front');
+  };
+
+  const ftInToCm = (Number(feet) * 12 + Number(inch || 0)) * 2.54;
+  const effectiveHeightCm = heightMode === 'ft' ? ftInToCm : Number(heightCm);
+  const heightValid = effectiveHeightCm >= 100 && effectiveHeightCm <= 230;
+
+  const toDisplay = (cm: number, unit: 'cm' | 'in') => (unit === 'in' ? cm / 2.54 : cm);
+  const round1 = (n: number) => String(Math.round(n * 10) / 10);
+
+  const switchUnit = (next: 'cm' | 'in') => {
+    if (next === displayUnit) return;
+    setEditedMeasurements((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).map(([k, v]) => {
+          const n = Number(v);
+          if (!Number.isFinite(n)) return [k, v];
+          return [k, round1(next === 'in' ? n / 2.54 : n * 2.54)];
+        })
+      )
+    );
+    setDisplayUnit(next);
   };
 
   const captureIssue = front?.hasCriticalIssue || side?.hasCriticalIssue;
@@ -369,26 +398,50 @@ export function MeasureFlow() {
 
       {step === 'height' && (
         <Card className="p-5">
-          <Label htmlFor="height" className="text-sm font-semibold">
-            Your height (cm)
-          </Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="height" className="text-sm font-semibold">
+              Your height
+            </Label>
+            <div className="flex rounded-sm border border-border overflow-hidden text-xs">
+              {(['cm', 'ft'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setHeightMode(m)}
+                  className={`px-3 py-1 ${heightMode === m ? 'bg-[hsl(var(--ink))] text-[hsl(var(--paper))]' : ''}`}
+                >
+                  {m === 'cm' ? 'cm' : 'ft / in'}
+                </button>
+              ))}
+            </div>
+          </div>
           <p className="text-xs text-muted-foreground mt-1 mb-3">
             This is how we scale pixel distances into real measurements.
           </p>
-          <Input
-            id="height"
-            type="number"
-            inputMode="decimal"
-            placeholder="e.g. 172"
-            value={heightCm}
-            onChange={(e) => setHeightCm(e.target.value)}
-            min={100}
-            max={230}
-          />
+          {heightMode === 'cm' ? (
+            <Input
+              id="height"
+              type="number"
+              inputMode="decimal"
+              placeholder="e.g. 172"
+              value={heightCm}
+              onChange={(e) => setHeightCm(e.target.value)}
+              min={100}
+              max={230}
+            />
+          ) : (
+            <div className="flex gap-2">
+              <Input id="height" type="number" inputMode="numeric" placeholder="ft" value={feet} onChange={(e) => setFeet(e.target.value)} />
+              <Input type="number" inputMode="decimal" placeholder="in" value={inch} onChange={(e) => setInch(e.target.value)} />
+            </div>
+          )}
           <Button
             className="w-full mt-4"
-            disabled={!heightCm || Number(heightCm) < 100 || Number(heightCm) > 230}
-            onClick={() => setStep('front')}
+            disabled={!heightValid}
+            onClick={() => {
+              if (heightMode === 'ft') setHeightCm(String(Math.round(ftInToCm * 10) / 10));
+              setStep('front');
+            }}
           >
             Continue
           </Button>
@@ -496,7 +549,21 @@ export function MeasureFlow() {
             </div>
           )}
 
-          <p className="text-xs text-muted-foreground mb-2">Tap any value to correct it.</p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs text-muted-foreground">Tap any value to correct it.</p>
+            <div className="flex rounded-sm border border-border overflow-hidden text-xs">
+              {(['cm', 'in'] as const).map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  onClick={() => switchUnit(u)}
+                  className={`px-3 py-1 ${displayUnit === u ? 'bg-[hsl(var(--ink))] text-[hsl(var(--paper))]' : ''}`}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="divide-y divide-border">
             {Object.entries(editedMeasurements).map(([label, value]) => (
               <div key={label} className="flex items-center justify-between py-2 text-sm gap-3">
@@ -511,7 +578,7 @@ export function MeasureFlow() {
                     }
                     className="w-20 h-8 text-right font-mono text-sm px-2"
                   />
-                  <span className="text-xs text-muted-foreground">{result.unit}</span>
+                  <span className="text-xs text-muted-foreground">{displayUnit}</span>
                 </div>
               </div>
             ))}
@@ -521,7 +588,7 @@ export function MeasureFlow() {
             className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 hover:text-foreground"
             onClick={() => {
               const reset: Record<string, string> = {};
-              for (const [key, value] of Object.entries(result.measurements)) reset[key] = String(value);
+              for (const [key, value] of Object.entries(result.measurements)) reset[key] = round1(toDisplay(value, displayUnit));
               setEditedMeasurements(reset);
             }}
           >
