@@ -166,6 +166,8 @@ export function MeasureFlow() {
         if (fix.applied) notes.push(`${label} photo was tilted ${fix.tiltDeg.toFixed(1)}° — corrected.`);
         else if (fix.skipped === 'too_tilted') notes.push(`${label} photo was tilted ${fix.tiltDeg.toFixed(0)}° — too steep to correct; a level retake will be more accurate.`);
       }
+      if (frontPrepared.lighting?.applied) notes.push('Front photo was dark — brightened for analysis.');
+      if (sidePrepared.lighting?.applied) notes.push('Side photo was dark — brightened for analysis.');
       setTiltNotes(notes);
 
       if (frontLandmarks.length === 0 || sideLandmarks.length === 0) {
@@ -544,6 +546,7 @@ export function MeasureFlow() {
             <li>Stand 2–3m back, phone at chest height and level</li>
             <li>Wear fitted clothing — no baggy layers</li>
             <li>Stand against a plain background, full body in frame</li>
+            <li>Use a bright room — face a window or switch on the lights (don&rsquo;t stand with a window behind you)</li>
             <li>Feet together, arms slightly away from your sides</li>
             <li>{step === 'front' ? 'Face the camera directly' : 'Turn 90° so your side profile faces the camera'}</li>
           </ul>

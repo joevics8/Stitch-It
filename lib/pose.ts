@@ -1,6 +1,7 @@
 'use client';
 
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
+import { autoLighten, type LightingResult } from '@/lib/lighting';
 
 type Variant = 'gpu-mask' | 'cpu-mask' | 'cpu-plain';
 const landmarkers: Partial<Record<Variant, Promise<PoseLandmarker>>> = {};
@@ -221,6 +222,8 @@ const MAX_DIMENSION = 1280;
 export interface PreparedImage {
   canvas: HTMLCanvasElement;
   dataUrl: string;
+  /** Set when the photo was dark/hazy and got brightened for analysis. */
+  lighting?: LightingResult;
 }
 
 /**
@@ -244,7 +247,10 @@ export async function prepareImage(src: string): Promise<PreparedImage> {
   if (!ctx) throw new Error('Could not prepare image for analysis.');
   ctx.drawImage(img, 0, 0, width, height);
 
-  return { canvas, dataUrl: canvas.toDataURL('image/jpeg', 0.85) };
+  // Indoor photos are often dim or backlit; lift them before detection and measurement.
+  const lighting = autoLighten(canvas);
+
+  return { canvas, dataUrl: canvas.toDataURL('image/jpeg', 0.85), lighting };
 }
 
 export interface FramingCheck {

@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, ImagePlus, RefreshCcw, X, Timer, Check } from 'lucide-react';
+import { Camera, ImagePlus, RefreshCcw, X, Timer, Check, Sun, Flashlight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { measureBrightness } from '@/lib/lighting';
 import { normalizeGravity, tiltDegrees, NEGLIGIBLE_TILT_DEG, MAX_CORRECTABLE_TILT_DEG, type TiltMeta } from '@/lib/tilt';
 
 export type Slot = 'front' | 'side';
@@ -42,6 +43,45 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
   const [frontThumb, setFrontThumb] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
+
+  // Lighting: live brightness reading, plus exposure boost / torch where the camera supports them.
+  const [brightness, setBrightness] = useState<number | null>(null);
+  const [expRange, setExpRange] = useState<{ min: number; max: number } | null>(null);
+  const [torchOk, setTorchOk] = useState(false);
+  const [boosted, setBoosted] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      const v = videoRef.current;
+      if (v && v.videoWidth) setBrightness(measureBrightness(v));
+    }, 700);
+    return () => clearInterval(id);
+  }, []);
+
+  const applyAdvanced = async (c: Record<string, unknown>) => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return false;
+    try {
+      await track.applyConstraints({ advanced: [c as MediaTrackConstraintSet] });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const toggleBoost = async () => {
+    if (!expRange) return;
+    const next = !boosted;
+    // Roughly +1.5 stops, capped by what the camera allows.
+    const ok = await applyAdvanced({ exposureCompensation: next ? Math.min(expRange.max, 1.5) : 0 });
+    if (ok) setBoosted(next);
+  };
+
+  const toggleTorch = async () => {
+    const next = !torchOn;
+    if (await applyAdvanced({ torch: next })) setTorchOn(next);
+  };
   // Smoothed "up" direction in the device frame, from the accelerometer.
   // Tilt is measured, shown, and later corrected in the photo — never a blocker.
   const gravityRef = useRef<[number, number, number] | null>(null);
@@ -93,6 +133,13 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
           setReady(true);
+          // Exposure and torch are only exposed on some Chromium/Android cameras.
+          const track = stream.getVideoTracks()[0];
+          const caps = (track.getCapabilities?.() ?? {}) as { exposureCompensation?: { min: number; max: number }; torch?: boolean };
+          setExpRange(caps.exposureCompensation && caps.exposureCompensation.max > 0 ? caps.exposureCompensation : null);
+          setTorchOk(Boolean(caps.torch));
+          setBoosted(false);
+          setTorchOn(false);
         }
       } catch {
         if (!cancelled) onUnavailable();
@@ -200,6 +247,11 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
             </button>
           </div>
         )}
+        {brightness !== null && brightness < 0.35 && (
+          <div className="absolute bottom-12 left-1/2 -translate-x-1/2 rounded-full bg-amber-600/90 px-3 py-1 text-xs text-white whitespace-nowrap">
+            {brightness < 0.22 ? 'Too dark — add light or face a window' : 'A bit dim — more light will be more accurate'}
+          </div>
+        )}
         {banner && (
           <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-xs text-white whitespace-nowrap">
             <Check className="h-3.5 w-3.5 text-green-400" /> {banner}
@@ -233,6 +285,28 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
         <p className="text-xs text-white/70 text-center">
           Prop the phone at chest height, press start, then step back so your whole body fits the outline.
         </p>
+        {(expRange || torchOk) && (
+          <div className="flex justify-center gap-2">
+            {expRange && (
+              <button
+                type="button"
+                onClick={toggleBoost}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${boosted ? 'bg-white text-black' : 'text-white/80 border-white/40'}`}
+              >
+                <Sun className="h-3.5 w-3.5" /> Brighter
+              </button>
+            )}
+            {torchOk && (
+              <button
+                type="button"
+                onClick={toggleTorch}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${torchOn ? 'bg-white text-black' : 'text-white/80 border-white/40'}`}
+              >
+                <Flashlight className="h-3.5 w-3.5" /> Light
+              </button>
+            )}
+          </div>
+        )}
         <input ref={uploadRef} type="file" accept="image/*" className="hidden" onChange={onUpload} />
         <div className="flex gap-2">
           <Button
