@@ -64,6 +64,8 @@ export function MeasureFlow() {
   const [rawSideDataUrl, setRawSideDataUrl] = useState<string | null>(null);
   const [frontMeta, setFrontMeta] = useState<TiltMeta | undefined>(undefined);
   const [sideMeta, setSideMeta] = useState<TiltMeta | undefined>(undefined);
+  // Shots we couldn't find a person in, so the user can see what the camera actually got.
+  const [failedShots, setFailedShots] = useState<{ label: string; url: string }[]>([]);
   const [tiltNotes, setTiltNotes] = useState<string[]>([]);
   const [front, setFront] = useState<CapturedShot | null>(null);
   const [side, setSide] = useState<CapturedShot | null>(null);
@@ -89,6 +91,7 @@ export function MeasureFlow() {
 
   const openCameraFor = (slot: 'front' | 'side') => {
     pendingSlot.current = slot;
+    setFailedShots([]);
     // iOS only delivers motion data after a permission prompt tied to a tap.
     const DM = (typeof DeviceMotionEvent !== 'undefined' ? DeviceMotionEvent : null) as unknown as {
       requestPermission?: () => Promise<string>;
@@ -144,6 +147,7 @@ export function MeasureFlow() {
     setBusy(true);
     setError(null);
     try {
+      setFailedShots([]);
       const [frontPrepared, sidePrepared] = await Promise.all([
         prepareImage(rawFrontDataUrl),
         prepareImage(rawSideDataUrl),
@@ -164,8 +168,16 @@ export function MeasureFlow() {
       }
       setTiltNotes(notes);
 
+      if (frontLandmarks.length === 0 || sideLandmarks.length === 0) {
+        setFailedShots([
+          ...(frontLandmarks.length === 0 ? [{ label: 'Front', url: frontPrepared.dataUrl }] : []),
+          ...(sideLandmarks.length === 0 ? [{ label: 'Side', url: sidePrepared.dataUrl }] : []),
+        ]);
+      }
       if (frontLandmarks.length === 0 && sideLandmarks.length === 0) {
-        setError("Couldn't detect a person in either photo. Make sure your full body is visible and well-lit.");
+        setError("Couldn't find a person in either photo. Stand 2–3m back so your head and feet are both in frame, in good light, then retake both.");
+        setRawFrontDataUrl(null);
+        setRawSideDataUrl(null);
         setStep('front');
         return;
       }
@@ -445,9 +457,22 @@ export function MeasureFlow() {
       </p>
 
       {error && (
-        <div className="mb-6 flex items-start gap-2 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-          <span>{error}</span>
+        <div className="mb-6 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+          {failedShots.length > 0 && (
+            <div className="mt-3 flex gap-3">
+              {failedShots.map((f) => (
+                <div key={f.label} className="w-20">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={f.url} alt={`${f.label} photo we couldn't read`} className="w-full aspect-[3/4] object-cover rounded-sm border border-[hsl(var(--rust))]/40" />
+                  <p className="mt-1 text-[10px] text-center">{f.label} photo</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

@@ -16,6 +16,10 @@ async function createLandmarker(delegate: 'GPU' | 'CPU'): Promise<PoseLandmarker
     },
     runningMode: 'IMAGE',
     numPoses: 1,
+    // Defaults are 0.5. A person standing 2–3m away is small in frame and scores lower;
+    // a looser threshold finds them, and the framing checks then give specific feedback.
+    minPoseDetectionConfidence: 0.3,
+    minPosePresenceConfidence: 0.3,
     outputSegmentationMasks: true,
   });
 }
@@ -99,6 +103,50 @@ export interface BodyDetection {
  * (with MediaPipe's visibility score) plus the person's segmentation mask.
  */
 export async function detectBody(source: HTMLImageElement | HTMLCanvasElement): Promise<BodyDetection> {
+  const first = await detectOnce(source);
+  if (first.landmarks.length > 0) return first;
+
+  // Nothing found. The pose detector struggles when the body touches the image
+  // edge (close-up, feet or head cropped), so retry with grey padding around it.
+  const w = source instanceof HTMLImageElement ? source.naturalWidth : source.width;
+  const h = source instanceof HTMLImageElement ? source.naturalHeight : source.height;
+  const pad = Math.round(0.25 * Math.max(w, h));
+  const padded = document.createElement('canvas');
+  padded.width = w + 2 * pad;
+  padded.height = h + 2 * pad;
+  const ctx = padded.getContext('2d');
+  if (!ctx) return first;
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, padded.width, padded.height);
+  ctx.drawImage(source, pad, pad, w, h);
+
+  const second = await detectOnce(padded);
+  if (second.landmarks.length === 0) return first;
+
+  // Map everything back into the original image's coordinates.
+  const landmarks = second.landmarks.map((l) => ({
+    ...l,
+    x: (l.x * padded.width - pad) / w,
+    y: (l.y * padded.height - pad) / h,
+  }));
+  let silhouette: BodyDetection['silhouette'] = null;
+  const m = second.silhouette;
+  if (m) {
+    const data = new Uint8Array(w * h);
+    const sx = m.width / padded.width;
+    const sy = m.height / padded.height;
+    for (let y = 0; y < h; y++) {
+      const my = Math.min(m.height - 1, Math.floor((y + pad) * sy));
+      for (let x = 0; x < w; x++) {
+        data[y * w + x] = m.data[my * m.width + Math.min(m.width - 1, Math.floor((x + pad) * sx))];
+      }
+    }
+    silhouette = { width: w, height: h, data };
+  }
+  return { landmarks, silhouette };
+}
+
+async function detectOnce(source: HTMLImageElement | HTMLCanvasElement): Promise<BodyDetection> {
   const landmarker = await getLandmarker();
   const result = landmarker.detect(source);
   const pose = result.landmarks?.[0];
