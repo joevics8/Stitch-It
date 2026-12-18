@@ -2,9 +2,10 @@
 
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 
-let landmarkerPromise: Promise<PoseLandmarker> | null = null;
+type Variant = 'gpu-mask' | 'cpu-mask' | 'cpu-plain';
+const landmarkers: Partial<Record<Variant, Promise<PoseLandmarker>>> = {};
 
-async function createLandmarker(delegate: 'GPU' | 'CPU'): Promise<PoseLandmarker> {
+async function createLandmarker(delegate: 'GPU' | 'CPU', masks: boolean): Promise<PoseLandmarker> {
   const vision = await FilesetResolver.forVisionTasks(
     'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.17/wasm'
   );
@@ -20,23 +21,31 @@ async function createLandmarker(delegate: 'GPU' | 'CPU'): Promise<PoseLandmarker
     // a looser threshold finds them, and the framing checks then give specific feedback.
     minPoseDetectionConfidence: 0.3,
     minPosePresenceConfidence: 0.3,
-    outputSegmentationMasks: true,
+    outputSegmentationMasks: masks,
   });
 }
 
-function getLandmarker(): Promise<PoseLandmarker> {
-  if (!landmarkerPromise) {
-    // Some phones lack a usable WebGL/GPU delegate — fall back to CPU
-    // instead of failing the whole flow. Clear the cache on total failure
-    // so a retry actually retries.
-    landmarkerPromise = createLandmarker('GPU')
-      .catch(() => createLandmarker('CPU'))
-      .catch((err) => {
-        landmarkerPromise = null;
-        throw err;
-      });
+/**
+ * Variants, most capable first. The GPU delegate and segmentation masks both
+ * misbehave on some phones, so detection falls back through CPU and then to
+ * landmarks only (geometry then falls back to the AI estimate).
+ */
+function getLandmarker(variant: Variant = 'gpu-mask'): Promise<PoseLandmarker> {
+  let p = landmarkers[variant];
+  if (!p) {
+    const make =
+      variant === 'gpu-mask'
+        ? createLandmarker('GPU', true).catch(() => createLandmarker('CPU', true))
+        : variant === 'cpu-mask'
+        ? createLandmarker('CPU', true)
+        : createLandmarker('CPU', false);
+    p = make.catch((err) => {
+      delete landmarkers[variant]; // so a retry really retries
+      throw err;
+    });
+    landmarkers[variant] = p;
   }
-  return landmarkerPromise;
+  return p;
 }
 
 /** Start downloading the model early (e.g. on the height step) so analysis is fast. */
@@ -103,51 +112,67 @@ export interface BodyDetection {
  * (with MediaPipe's visibility score) plus the person's segmentation mask.
  */
 export async function detectBody(source: HTMLImageElement | HTMLCanvasElement): Promise<BodyDetection> {
-  const first = await detectOnce(source);
-  if (first.landmarks.length > 0) return first;
-
-  // Nothing found. The pose detector struggles when the body touches the image
-  // edge (close-up, feet or head cropped), so retry with grey padding around it.
   const w = source instanceof HTMLImageElement ? source.naturalWidth : source.width;
   const h = source instanceof HTMLImageElement ? source.naturalHeight : source.height;
+
+  // Lazily built: the detector struggles when the body touches the image edge,
+  // so the second pass adds grey padding around the photo.
   const pad = Math.round(0.25 * Math.max(w, h));
-  const padded = document.createElement('canvas');
-  padded.width = w + 2 * pad;
-  padded.height = h + 2 * pad;
-  const ctx = padded.getContext('2d');
-  if (!ctx) return first;
-  ctx.fillStyle = '#808080';
-  ctx.fillRect(0, 0, padded.width, padded.height);
-  ctx.drawImage(source, pad, pad, w, h);
-
-  const second = await detectOnce(padded);
-  if (second.landmarks.length === 0) return first;
-
-  // Map everything back into the original image's coordinates.
-  const landmarks = second.landmarks.map((l) => ({
-    ...l,
-    x: (l.x * padded.width - pad) / w,
-    y: (l.y * padded.height - pad) / h,
-  }));
-  let silhouette: BodyDetection['silhouette'] = null;
-  const m = second.silhouette;
-  if (m) {
-    const data = new Uint8Array(w * h);
-    const sx = m.width / padded.width;
-    const sy = m.height / padded.height;
-    for (let y = 0; y < h; y++) {
-      const my = Math.min(m.height - 1, Math.floor((y + pad) * sy));
-      for (let x = 0; x < w; x++) {
-        data[y * w + x] = m.data[my * m.width + Math.min(m.width - 1, Math.floor((x + pad) * sx))];
-      }
+  let padded: HTMLCanvasElement | null = null;
+  const getPadded = () => {
+    if (padded) return padded;
+    padded = document.createElement('canvas');
+    padded.width = w + 2 * pad;
+    padded.height = h + 2 * pad;
+    const ctx = padded.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, padded.width, padded.height);
+      ctx.drawImage(source, pad, pad, w, h);
     }
-    silhouette = { width: w, height: h, data };
+    return padded;
+  };
+
+  const variants: Variant[] = ['gpu-mask', 'cpu-mask', 'cpu-plain'];
+  for (const variant of variants) {
+    try {
+      const first = await detectOnce(source, variant);
+      if (first.landmarks.length > 0) return first;
+
+      const pc = getPadded();
+      const second = await detectOnce(pc, variant);
+      if (second.landmarks.length === 0) continue;
+
+      // Map everything back into the original image's coordinates.
+      const landmarks = second.landmarks.map((l) => ({
+        ...l,
+        x: (l.x * pc.width - pad) / w,
+        y: (l.y * pc.height - pad) / h,
+      }));
+      let silhouette: BodyDetection['silhouette'] = null;
+      const m = second.silhouette;
+      if (m) {
+        const data = new Uint8Array(w * h);
+        const sx = m.width / pc.width;
+        const sy = m.height / pc.height;
+        for (let y = 0; y < h; y++) {
+          const my = Math.min(m.height - 1, Math.floor((y + pad) * sy));
+          for (let x = 0; x < w; x++) {
+            data[y * w + x] = m.data[my * m.width + Math.min(m.width - 1, Math.floor((x + pad) * sx))];
+          }
+        }
+        silhouette = { width: w, height: h, data };
+      }
+      return { landmarks, silhouette };
+    } catch (err) {
+      console.warn(`Pose detection failed on variant ${variant}`, err);
+    }
   }
-  return { landmarks, silhouette };
+  return { landmarks: [], silhouette: null };
 }
 
-async function detectOnce(source: HTMLImageElement | HTMLCanvasElement): Promise<BodyDetection> {
-  const landmarker = await getLandmarker();
+async function detectOnce(source: HTMLImageElement | HTMLCanvasElement, variant: Variant): Promise<BodyDetection> {
+  const landmarker = await getLandmarker(variant);
   const result = landmarker.detect(source);
   const pose = result.landmarks?.[0];
   if (!pose) {
@@ -240,10 +265,12 @@ export function checkFullBodyFraming(landmarks: NamedLandmark[]): FramingCheck {
 
   const lowestAnkle = Math.max(...ankles.map((a) => a.y));
   if (nose.y < 0.02) return { ok: false, problem: 'Your head is cut off at the top of the photo.' };
-  if (lowestAnkle > 0.98 || ankles.some((a) => a.visibility < 0.4)) {
+  // In a side profile one ankle is hidden behind the other, so only require that at least one is seen.
+  if (lowestAnkle > 0.98 || ankles.every((a) => a.visibility < 0.4)) {
     return { ok: false, problem: 'Your feet are cut off or hidden. Step back so your whole body fits.' };
   }
-  if (lowestAnkle - nose.y < 0.55) {
+  // nose→ankle is ~75% of full height, so 0.4 means the person fills over half the frame.
+  if (lowestAnkle - nose.y < 0.4) {
     return { ok: false, problem: 'You look too small in the frame. Move a little closer.' };
   }
   return { ok: true, problem: null };
