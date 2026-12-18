@@ -2,6 +2,8 @@ export interface Style {
   id: string;
   name: string;
   gender: 'male' | 'female' | 'kid';
+  /** Only meaningful when gender is 'kid'. null = not yet tagged. */
+  kid_gender?: 'male' | 'female' | null;
   category: 'party' | 'casual' | 'wedding' | 'corporate' | 'church';
   price: number;
   compare_at_price: number | null;

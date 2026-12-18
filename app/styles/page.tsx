@@ -24,6 +24,7 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 interface SearchParams {
   measurementId?: string;
   gender?: string;
+  kid?: string;
   category?: string;
   q?: string;
   sort?: SortOption;
@@ -31,6 +32,7 @@ interface SearchParams {
 
 export default async function StylesPage({ searchParams }: { searchParams: SearchParams }) {
   const gender = searchParams.gender || 'all';
+  const kid = gender === 'kid' && (searchParams.kid === 'male' || searchParams.kid === 'female') ? searchParams.kid : '';
   const category = searchParams.category || 'featured';
   const q = searchParams.q?.trim() ?? '';
   const sort: SortOption = searchParams.sort || 'newest';
@@ -40,6 +42,8 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
   let query = supabase.from('styles').select('*').eq('is_active', true);
 
   if (gender !== 'all') query = query.eq('gender', gender);
+  // Untagged kids styles show under both boys and girls until they're tagged.
+  if (kid) query = query.or(`kid_gender.eq.${kid},kid_gender.is.null`);
   if (category === 'new') query = query.eq('is_new', true);
   else if (category !== 'featured') query = query.eq('category', category);
   if (q) query = query.ilike('name', `%${q}%`);
@@ -64,8 +68,9 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
   const withParams = (overrides: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
     if (measurementId) params.set('measurementId', measurementId);
-    const merged = { gender, category, q, sort, ...overrides };
+    const merged = { gender, kid, category, q, sort, ...overrides };
     if (merged.gender && merged.gender !== 'all') params.set('gender', merged.gender);
+    if (merged.gender === 'kid' && merged.kid) params.set('kid', merged.kid);
     if (merged.category && merged.category !== 'featured') params.set('category', merged.category);
     if (merged.q) params.set('q', merged.q);
     if (merged.sort && merged.sort !== 'newest') params.set('sort', merged.sort);
@@ -107,6 +112,30 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
           ))}
         </div>
       </div>
+
+      {gender === 'kid' && (
+        <div className="border-b border-border overflow-x-auto">
+          <div className="flex gap-2 px-4 py-2 max-w-5xl mx-auto">
+            {[
+              { value: '', label: 'All kids' },
+              { value: 'male', label: 'Boys' },
+              { value: 'female', label: 'Girls' },
+            ].map((c) => (
+              <Link
+                key={c.value || 'all'}
+                href={withParams({ gender: 'kid', kid: c.value })}
+                className={`shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
+                  kid === c.value
+                    ? 'border-[hsl(var(--ink))] bg-[hsl(var(--ink))] text-[hsl(var(--paper))]'
+                    : 'border-border text-muted-foreground hover:border-[hsl(var(--ink))]'
+                }`}
+              >
+                {c.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Category tabs */}
       <div className="border-b border-border overflow-x-auto">

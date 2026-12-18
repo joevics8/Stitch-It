@@ -23,6 +23,7 @@ export function StyleForm({ style }: Props) {
 
   const [name, setName] = useState(style?.name ?? '');
   const [gender, setGender] = useState<Style['gender']>(style?.gender ?? 'female');
+  const [kidGender, setKidGender] = useState<'male' | 'female' | ''>(style?.kid_gender ?? '');
   const [category, setCategory] = useState<Style['category']>(style?.category ?? 'party');
   const [price, setPrice] = useState(style?.price?.toString() ?? '');
   const [compareAtPrice, setCompareAtPrice] = useState(style?.compare_at_price?.toString() ?? '');
@@ -69,6 +70,8 @@ export function StyleForm({ style }: Props) {
       const payload = {
         name: name.trim(),
         gender,
+        // Only sent for kids styles so other saves don't depend on the kid_gender migration.
+        ...(gender === 'kid' ? { kid_gender: kidGender || null } : {}),
         category,
         price: Number(price),
         compare_at_price: compareAtPrice ? Number(compareAtPrice) : null,
@@ -168,6 +171,20 @@ export function StyleForm({ style }: Props) {
             ))}
           </select>
         </div>
+        {gender === 'kid' && (
+          <div>
+            <Label className="text-sm font-semibold">Boys or girls</Label>
+            <select
+              value={kidGender}
+              onChange={(e) => setKidGender(e.target.value as 'male' | 'female' | '')}
+              className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+            >
+              <option value="">Not specified (shows under both)</option>
+              <option value="male">Boys</option>
+              <option value="female">Girls</option>
+            </select>
+          </div>
+        )}
         <div>
           <Label className="text-sm font-semibold">Category</Label>
           <select
