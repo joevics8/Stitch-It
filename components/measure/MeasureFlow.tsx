@@ -422,10 +422,10 @@ export function MeasureFlow() {
 
       {cameraSlot && (
         <CameraCapture
-          label={cameraSlot === 'front' ? 'Front-facing photo' : 'Side-facing photo'}
-          onCapture={(dataUrl, meta) => {
-            const slot = cameraSlot;
-            setCameraSlot(null);
+          startSlot={cameraSlot}
+          onCapture={(slot, dataUrl, meta) => {
+            // The camera stays open between the two shots; it closes after the side photo.
+            if (slot === 'side') setCameraSlot(null);
             acceptPhoto(slot, dataUrl, meta);
           }}
           onClose={() => setCameraSlot(null)}

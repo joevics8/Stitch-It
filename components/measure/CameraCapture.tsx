@@ -1,14 +1,26 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, RefreshCcw, X, Timer } from 'lucide-react';
+import { Camera, ImagePlus, RefreshCcw, X, Timer, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { normalizeGravity, tiltDegrees, NEGLIGIBLE_TILT_DEG, MAX_CORRECTABLE_TILT_DEG, type TiltMeta } from '@/lib/tilt';
 
+export type Slot = 'front' | 'side';
+
+const SLOT_LABEL: Record<Slot, string> = {
+  front: 'Photo 1 of 2 · Face the camera',
+  side: 'Photo 2 of 2 · Turn 90° sideways',
+};
+
 interface Props {
-  label: string;
-  /** meta is the camera's tilt at the moment of capture (undefined if the device has no motion sensor). */
-  onCapture: (dataUrl: string, meta?: TiltMeta) => void;
+  /** Which photo to start on. The camera stays open and moves on to the other one by itself. */
+  startSlot: Slot;
+  /**
+   * Called for every photo taken or uploaded. meta is the camera's tilt at that moment
+   * (undefined for uploads or devices without a motion sensor). The caller closes the
+   * camera once the side photo arrives.
+   */
+  onCapture: (slot: Slot, dataUrl: string, meta?: TiltMeta) => void;
   onClose: () => void;
   /** Called when the camera can't be opened, so the caller can fall back to the file picker. */
   onUnavailable: () => void;
@@ -20,12 +32,16 @@ const COUNTDOWN_SECONDS = 10;
  * In-page camera with a self-timer and a body outline, so one person can
  * prop the phone up, press start, and step into position.
  */
-export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Props) {
+export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [count, setCount] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
+  const [slot, setSlot] = useState<Slot>(startSlot);
+  const [frontThumb, setFrontThumb] = useState<string | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
+  const uploadRef = useRef<HTMLInputElement>(null);
   // Smoothed "up" direction in the device frame, from the accelerometer.
   // Tilt is measured, shown, and later corrected in the photo — never a blocker.
   const gravityRef = useRef<[number, number, number] | null>(null);
@@ -89,6 +105,21 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [facing]);
 
+  // One photo has been taken (or uploaded): hand it over, then move straight to the
+  // next one with the same camera still running — no page in between.
+  const finishShot = useCallback(
+    (dataUrl: string, meta?: TiltMeta) => {
+      setCount(null);
+      onCapture(slot, dataUrl, meta);
+      if (slot === 'front') {
+        setFrontThumb(dataUrl);
+        setSlot('side');
+        setBanner('Front photo saved. Now turn sideways for photo 2.');
+      }
+    },
+    [onCapture, slot]
+  );
+
   const snap = useCallback(() => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
@@ -98,10 +129,25 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.drawImage(video, 0, 0);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-    stop();
-    onCapture(dataUrl, gravityRef.current ? { gravity: gravityRef.current, facing } : undefined);
-  }, [onCapture, stop, facing]);
+    finishShot(canvas.toDataURL('image/jpeg', 0.9), gravityRef.current ? { gravity: gravityRef.current, facing } : undefined);
+  }, [finishShot, facing]);
+
+  const onUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') finishShot(reader.result, undefined);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  useEffect(() => {
+    if (!banner) return;
+    const t = setTimeout(() => setBanner(null), 3500);
+    return () => clearTimeout(t);
+  }, [banner]);
 
   useEffect(() => {
     if (count === null) return;
@@ -116,7 +162,7 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
   return (
     <div className="fixed inset-0 z-50 bg-black flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 text-white">
-        <p className="text-sm font-semibold">{label}</p>
+        <p className="text-sm font-semibold">{SLOT_LABEL[slot]}</p>
         <button aria-label="Close camera" onClick={() => { stop(); onClose(); }}>
           <X className="h-5 w-5" />
         </button>
@@ -141,6 +187,24 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
             <path d="M34 36 H66 L72 100 H60 V190 H52 V110 H48 V190 H40 V100 H28 Z" />
           </g>
         </svg>
+        {frontThumb && slot === 'side' && (
+          <div className="absolute top-2 left-2 w-16 rounded-sm overflow-hidden border border-white/60 bg-black/60">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={frontThumb} alt="Front photo" className="w-full aspect-[3/4] object-cover" />
+            <button
+              type="button"
+              onClick={() => { setSlot('front'); setFrontThumb(null); setCount(null); }}
+              className="w-full text-[10px] text-white py-0.5 bg-black/70"
+            >
+              Retake
+            </button>
+          </div>
+        )}
+        {banner && (
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-xs text-white whitespace-nowrap">
+            <Check className="h-3.5 w-3.5 text-green-400" /> {banner}
+          </div>
+        )}
         {tilt !== null && (
           <div
             className={`absolute top-2 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs font-mono text-white ${
@@ -169,15 +233,16 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
         <p className="text-xs text-white/70 text-center">
           Prop the phone at chest height, press start, then step back so your whole body fits the outline.
         </p>
+        <input ref={uploadRef} type="file" accept="image/*" className="hidden" onChange={onUpload} />
         <div className="flex gap-2">
           <Button
             variant="outline"
             className="shrink-0"
-            onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))}
+            onClick={() => uploadRef.current?.click()}
             disabled={count !== null}
-            aria-label="Switch camera"
+            aria-label="Upload a photo from your gallery"
           >
-            <RefreshCcw className="h-4 w-4" />
+            <ImagePlus className="h-4 w-4" />
           </Button>
           {count === null ? (
             <>
@@ -194,6 +259,15 @@ export function CameraCapture({ label, onCapture, onClose, onUnavailable }: Prop
             </Button>
           )}
         </div>
+        <button
+          type="button"
+          onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))}
+          disabled={count !== null}
+          className="mx-auto flex items-center gap-1.5 text-xs text-white/80 disabled:opacity-40"
+        >
+          <RefreshCcw className="h-3.5 w-3.5" />
+          Using {facing === 'user' ? 'front' : 'back'} camera · switch to {facing === 'user' ? 'back' : 'front'}
+        </button>
       </div>
     </div>
   );
