@@ -94,10 +94,17 @@ export interface CaptureQuality {
 }
 
 /** Flags landmarks MediaPipe wasn't confident about, so the UI can warn early. */
-export function assessCaptureQuality(landmarks: NamedLandmark[]): CaptureQuality {
+export function assessCaptureQuality(landmarks: NamedLandmark[], view: 'front' | 'side' = 'front'): CaptureQuality {
   const lowConfidencePoints = landmarks
     .filter((l) => l.visibility < LOW_VISIBILITY_THRESHOLD)
     .map((l) => l.name);
+  if (view === 'side') {
+    // Turned sideways, the far shoulder, hip and wrist are hidden by the near ones — that's
+    // normal. It's only a problem if BOTH of a pair are unclear.
+    const low = new Set(lowConfidencePoints);
+    const bothLow = ['shoulder', 'hip', 'wrist'].some((p) => low.has(`left_${p}`) && low.has(`right_${p}`));
+    return { lowConfidencePoints, hasCriticalIssue: bothLow };
+  }
   const hasCriticalIssue = lowConfidencePoints.some((name) => CRITICAL_LANDMARKS.has(name));
   return { lowConfidencePoints, hasCriticalIssue };
 }

@@ -1,12 +1,23 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, ImagePlus, RefreshCcw, X, Timer, Check, Sun, Flashlight } from 'lucide-react';
+import { Camera, ImagePlus, RefreshCcw, X, Timer, Check, Sun, Flashlight, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { measureBrightness } from '@/lib/lighting';
+import { beep, shutter, speak, stopSpeaking, unlockAudio, isMuted, setMuted } from '@/lib/audio';
 import { normalizeGravity, tiltDegrees, NEGLIGIBLE_TILT_DEG, MAX_CORRECTABLE_TILT_DEG, type TiltMeta } from '@/lib/tilt';
 
 export type Slot = 'front' | 'side';
+
+const SLOT_SPEECH: Record<Slot, string> = {
+  front: 'Step back until your whole body fits the outline. Face the camera, arms slightly away from your sides. Hold still.',
+  side: 'Turn ninety degrees to your side. Look straight ahead, arms hanging relaxed. Hold still.',
+};
+
+const SLOT_HINT: Record<Slot, string> = {
+  front: '{SLOT_HINT[slot]} Face the camera.',
+  side: 'Press start, then turn 90° to your side (either direction) so your body fills the side outline. Arms hanging straight down.',
+};
 
 const SLOT_LABEL: Record<Slot, string> = {
   front: 'Photo 1 of 2 · Face the camera',
@@ -43,6 +54,25 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
   const [frontThumb, setFrontThumb] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
+  const [muted, setMutedState] = useState(false);
+
+  useEffect(() => {
+    setMutedState(isMuted());
+    return () => stopSpeaking();
+  }, []);
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    setMutedState(next);
+    if (!next) unlockAudio();
+  };
+
+  const startTimer = () => {
+    unlockAudio(); // must happen inside the tap
+    speak(SLOT_SPEECH[slot]);
+    setCount(COUNTDOWN_SECONDS);
+  };
 
   // Lighting: live brightness reading, plus exposure boost / torch where the camera supports them.
   const [brightness, setBrightness] = useState<number | null>(null);
@@ -162,6 +192,7 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
         setFrontThumb(dataUrl);
         setSlot('side');
         setBanner('Front photo saved. Now turn sideways for photo 2.');
+        speak('Front photo saved. Now press start, then turn to your side.');
       }
     },
     [onCapture, slot]
@@ -176,6 +207,7 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.drawImage(video, 0, 0);
+    shutter();
     finishShot(canvas.toDataURL('image/jpeg', 0.9), gravityRef.current ? { gravity: gravityRef.current, facing } : undefined);
   }, [finishShot, facing]);
 
@@ -202,6 +234,7 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
       snap();
       return;
     }
+    if (count <= 3) beep(count === 1 ? 1175 : 880);
     const t = setTimeout(() => setCount((c) => (c === null ? null : c - 1)), 1000);
     return () => clearTimeout(t);
   }, [count, snap]);
@@ -210,9 +243,14 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
     <div className="fixed inset-0 z-50 bg-black flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 text-white">
         <p className="text-sm font-semibold">{SLOT_LABEL[slot]}</p>
-        <button aria-label="Close camera" onClick={() => { stop(); onClose(); }}>
-          <X className="h-5 w-5" />
-        </button>
+        <div className="flex items-center gap-4">
+          <button aria-label={muted ? 'Turn sound on' : 'Turn sound off'} onClick={toggleMute}>
+            {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+          </button>
+          <button aria-label="Close camera" onClick={() => { stopSpeaking(); stop(); onClose(); }}>
+            <X className="h-5 w-5" />
+          </button>
+        </div>
       </div>
 
       <div className="relative flex-1 overflow-hidden">
@@ -230,8 +268,17 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
           aria-hidden
         >
           <g fill="none" stroke="white" strokeOpacity="0.7" strokeWidth="0.8" strokeDasharray="3 2">
-            <circle cx="50" cy="20" r="9" />
-            <path d="M34 36 H66 L72 100 H60 V190 H52 V110 H48 V190 H40 V100 H28 Z" />
+            {slot === 'front' ? (
+              <>
+                {/* Facing the camera: arms slightly out, feet together */}
+                <circle cx="50" cy="20" r="9"/><path d="M43 29 V34 M57 29 V34"/><path d="M36 38 Q50 33 64 38 L65 62 L63 106 H37 L35 62 Z"/><path d="M36 40 L25 108 L31 110 L38 62"/><path d="M64 40 L75 108 L69 110 L62 62"/><path d="M37 106 L39 190 H49 L50 114 L51 190 H61 L63 106"/>
+              </>
+            ) : (
+              <>
+                {/* Side profile (facing left): arm hanging, foot pointing forward */}
+                <circle cx="49" cy="20" r="9"/><path d="M46 29 V34 M54 29 V34"/><path d="M45 36 Q57 34 59 44 L60 70 Q60 92 63 104 Q66 112 60 126 L58 188 H36 Q34 183 40 182 L47 180 L45 126 Q40 108 41 92 Q37 68 39 50 Z"/><path d="M50 42 Q56 74 52 106 L56 108"/>
+              </>
+            )}
           </g>
         </svg>
         {frontThumb && slot === 'side' && (
@@ -320,7 +367,7 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
           </Button>
           {count === null ? (
             <>
-              <Button className="flex-1" onClick={() => setCount(COUNTDOWN_SECONDS)} disabled={!ready}>
+              <Button className="flex-1" onClick={startTimer} disabled={!ready}>
                 <Timer className="h-4 w-4 mr-2" /> Start {COUNTDOWN_SECONDS}s timer
               </Button>
               <Button variant="outline" className="shrink-0" onClick={snap} disabled={!ready} aria-label="Take photo now">
@@ -328,7 +375,7 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
               </Button>
             </>
           ) : (
-            <Button variant="outline" className="flex-1" onClick={() => setCount(null)}>
+            <Button variant="outline" className="flex-1" onClick={() => { stopSpeaking(); setCount(null); }}>
               Cancel timer
             </Button>
           )}

@@ -241,7 +241,7 @@ export function MeasureFlow() {
         dataUrl: sideFix.applied ? sideFix.canvas.toDataURL('image/jpeg', 0.85) : sidePrepared.dataUrl,
         previewUrl: sidePrepared.dataUrl,
         landmarks: sideLandmarks,
-        hasCriticalIssue: assessCaptureQuality(sideLandmarks).hasCriticalIssue,
+        hasCriticalIssue: assessCaptureQuality(sideLandmarks, 'side').hasCriticalIssue,
       });
       setStep('review');
     } catch {
@@ -545,10 +545,20 @@ export function MeasureFlow() {
             <li>Prop your phone up and use the 10s timer — don&rsquo;t hold it yourself</li>
             <li>Stand 2–3m back, phone at chest height and level</li>
             <li>Wear fitted clothing — no baggy layers</li>
-            <li>Stand against a plain background, full body in frame</li>
-            <li>Use a bright room — face a window or switch on the lights (don&rsquo;t stand with a window behind you)</li>
-            <li>Feet together, arms slightly away from your sides</li>
-            <li>{step === 'front' ? 'Face the camera directly' : 'Turn 90° so your side profile faces the camera'}</li>
+            <li>Plain background, full body in frame, in a bright room (don&rsquo;t stand with a window behind you)</li>
+            {step === 'front' ? (
+              <>
+                <li>Face the camera directly, feet together</li>
+                <li>Arms slightly away from your sides, palms facing in</li>
+              </>
+            ) : (
+              <>
+                <li>Turn a full 90° — either direction. Your shoulders should line up one behind the other</li>
+                <li>Look straight ahead, stand tall, feet together</li>
+                <li>Let your arms hang straight down, relaxed</li>
+              </>
+            )}
+            <li>Turn the sound on — the camera will talk you through it</li>
           </ul>
           <Button className="w-full" onClick={() => openCameraFor(step)}>
             <Camera className="h-4 w-4 mr-2" />
@@ -582,7 +592,9 @@ export function MeasureFlow() {
               <span>
                 Some key points (like a shoulder or hip) weren&rsquo;t clearly visible in{' '}
                 {front.hasCriticalIssue && side.hasCriticalIssue ? 'either photo' : front.hasCriticalIssue ? 'the front photo' : 'the side photo'}.
-                You can continue, but a retake with arms further from your body may be more accurate.
+                {front.hasCriticalIssue
+                  ? 'You can continue, but a retake with arms slightly away from your body may be more accurate.'
+                  : 'You can continue, but a retake turned fully sideways, standing tall with arms hanging straight down, may be more accurate.'}
               </span>
             </div>
           )}
