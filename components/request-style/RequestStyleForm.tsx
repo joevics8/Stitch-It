@@ -10,13 +10,14 @@ import { Card } from '@/components/ui/card';
 import { createClient } from '@/lib/supabase/client';
 import { compressImageFile } from '@/lib/image-compression';
 
-export function RequestStyleForm() {
+export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
   const router = useRouter();
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageLink, setImageLink] = useState('');
   const [gender, setGender] = useState<'male' | 'female' | 'kid' | ''>('');
   const [forSelf, setForSelf] = useState<'yes' | 'no' | ''>('');
-  const [description, setDescription] = useState('');
+  // Arriving from a homepage service (asoebi, uniforms…) starts the description with it.
+  const [description, setDescription] = useState(serviceLabel ? `${serviceLabel}: ` : '');
   const [customization, setCustomization] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [phone, setPhone] = useState('');
@@ -97,10 +98,13 @@ export function RequestStyleForm() {
       <p className="text-xs uppercase tracking-[0.14em] font-mono text-[hsl(var(--verified))] mb-2">
         Stitch-It
       </p>
-      <h1 className="font-serif text-2xl md:text-3xl font-semibold mb-1">Request a Style</h1>
+      <h1 className="font-serif text-2xl md:text-3xl font-semibold mb-1">
+        {serviceLabel ? `Get a quote: ${serviceLabel}` : 'Request a Style'}
+      </h1>
       <p className="text-sm text-muted-foreground mb-8">
-        Have a specific style you want to sew? Upload a picture below and fill out the form —
-        we&rsquo;ll reach out with a quote.
+        {serviceLabel
+          ? 'Tell us what you need — the style, how many people, and when. Set the quantity below and we\u2019ll reach out with a quote.'
+          : 'Have a specific style you want to sew? Upload a picture below and fill out the form — we\u2019ll reach out with a quote.'}
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-5">

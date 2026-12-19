@@ -1,6 +1,10 @@
 import Link from 'next/link';
 import { Metadata } from 'next';
-import { ArrowRight, Camera, ImagePlus, Ruler, Scissors, Sparkles } from 'lucide-react';
+import {
+  ArrowRight, Camera, Gem, GraduationCap, ImagePlus, Ruler, Scissors, ShoppingBag, Sparkles, Trophy, Users,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { SERVICES } from '@/lib/services';
 import { createClient } from '@/lib/supabase/server';
 import { StyleCard } from '@/components/styles/StyleCard';
 import type { Style } from '@/lib/styles';
@@ -9,6 +13,16 @@ export const metadata: Metadata = {
   title: 'Stitch-It — Get Measured, Get Styled',
   description: 'Get your measurements from two photos, browse styles, or request a custom design — all in one place.',
   alternates: { canonical: '/' },
+};
+
+const SERVICE_ICONS: Record<string, LucideIcon> = {
+  bespoke: Scissors,
+  bulk: Users,
+  asoebi: Sparkles,
+  'wedding-suits': Gem,
+  'school-uniforms': GraduationCap,
+  jerseys: Trophy,
+  premade: ShoppingBag,
 };
 
 type CardKey = 'male' | 'female' | 'male_kids' | 'female_kids';
@@ -99,12 +113,44 @@ export default async function HomePage() {
 
   return (
     <div>
+      {/* Headline + everything we make */}
+      <section className="border-b border-border bg-dot-grid bg-hero-glow">
+        <div className="max-w-xl mx-auto px-4 pt-8 pb-7 text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[hsl(var(--verified))] mb-3">
+            Bespoke · Bulk · Ready-to-wear
+          </p>
+          <h1 className="font-serif text-3xl md:text-4xl font-semibold leading-[1.1] text-[hsl(var(--ink))]">
+            Perfectly fitted.
+            <br />
+            From one outfit to{' '}
+            <span className="italic text-[hsl(var(--verified))]">a hundred.</span>
+          </h1>
+          <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-sm mx-auto">
+            Tailor-made clothes, asoebi, uniforms and jerseys — sized from two photos on your phone. No tape measure,
+            no fittings.
+          </p>
+
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {SERVICES.map((s) => {
+              const Icon = SERVICE_ICONS[s.slug] ?? Scissors;
+              return (
+                <Link
+                  key={s.slug}
+                  href={s.href}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[hsl(var(--ink))]/15 bg-[hsl(var(--paper))] px-3.5 py-2 text-sm font-medium hover:border-[hsl(var(--verified))] hover:text-[hsl(var(--verified))] transition-colors"
+                >
+                  <Icon className="h-4 w-4 text-[hsl(var(--verified))]" />
+                  {s.label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* Choose a style — four tall cards in two staggered columns */}
-      <section className="max-w-xl mx-auto px-4 pt-6 pb-8">
-        <h1 className="font-serif text-2xl md:text-3xl font-semibold text-center">Choose Style</h1>
-        <p className="mt-1 mb-5 text-center text-sm text-muted-foreground">
-          Made to your measurements — no tape measure needed.
-        </p>
+      <section className="max-w-xl mx-auto px-4 pt-8 pb-8">
+        <h2 className="font-serif text-xl md:text-2xl font-semibold text-center mb-5">Choose Style</h2>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-3">
