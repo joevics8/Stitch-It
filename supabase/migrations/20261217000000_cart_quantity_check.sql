@@ -1,3 +1,4 @@
+-- Applied to the live project on 2026-12-19.
 -- Quantities must be sane: a negative quantity could offset another line's price.
 update public.cart_items set quantity = 1 where quantity < 1;
 update public.cart_items set quantity = 20 where quantity > 20;

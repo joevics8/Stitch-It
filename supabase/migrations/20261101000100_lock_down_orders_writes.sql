@@ -1,3 +1,4 @@
+-- Applied to the live project on 2026-12-19.
 -- APPLY THIS ONLY AFTER the new order routes are deployed and
 -- SUPABASE_SERVICE_ROLE_KEY is set on Vercel.
 --
