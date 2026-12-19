@@ -24,6 +24,7 @@ export function ManualMeasurementForm() {
   const editId = searchParams.get('id');
 
   const [values, setValues] = useState<FormValues>(emptyValues());
+  const [unit, setUnit] = useState<'cm' | 'in'>('cm');
   const [loading, setLoading] = useState(!!editId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +44,7 @@ export function ManualMeasurementForm() {
           return;
         }
         const row = data as MeasurementProfile;
+        setUnit(row.unit === 'in' ? 'in' : 'cm');
         const next = emptyValues();
         next.name = row.name;
         for (const field of MEASUREMENT_FIELDS) {
@@ -58,10 +60,40 @@ export function ManualMeasurementForm() {
     setValues((prev) => ({ ...prev, [key]: value }));
   };
 
+  // Switching units converts what's already typed, so nothing needs retyping.
+  const switchUnit = (next: 'cm' | 'in') => {
+    if (next === unit) return;
+    setValues((prev) => {
+      const out: FormValues = { ...prev };
+      for (const field of MEASUREMENT_FIELDS) {
+        const n = Number(prev[field.key]);
+        if (prev[field.key] !== '' && Number.isFinite(n)) {
+          out[field.key] = String(Math.round((next === 'in' ? n / 2.54 : n * 2.54) * 10) / 10);
+        }
+      }
+      return out;
+    });
+    setUnit(next);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!values.name.trim()) {
       setError('Please give this measurement profile a name.');
+      return;
+    }
+    const max = unit === 'in' ? 120 : 300;
+    const entered = MEASUREMENT_FIELDS.filter((f) => values[f.key] !== '');
+    if (entered.length === 0) {
+      setError('Enter at least one measurement.');
+      return;
+    }
+    const bad = entered.find((f) => {
+      const n = Number(values[f.key]);
+      return !Number.isFinite(n) || n <= 0 || n > max;
+    });
+    if (bad) {
+      setError(`${bad.label} must be a number greater than 0 and no more than ${max} ${unit}.`);
       return;
     }
     setSaving(true);
@@ -73,11 +105,12 @@ export function ManualMeasurementForm() {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      router.push('/login?redirect=/measurements/manual');
+      setSaving(false);
+      router.push(`/login?redirect=${encodeURIComponent(editId ? `/measurements/manual?id=${editId}` : '/measurements/manual')}`);
       return;
     }
 
-    const payload: Record<string, unknown> = { name: values.name.trim(), source: 'manual' };
+    const payload: Record<string, unknown> = { name: values.name.trim(), source: 'manual', unit };
     for (const field of MEASUREMENT_FIELDS) {
       const raw = values[field.key];
       payload[field.key] = raw === '' ? null : Number(raw);
@@ -132,6 +165,22 @@ export function ManualMeasurementForm() {
             />
           </div>
 
+          <div className="mb-4 flex items-center justify-between">
+            <span className="text-sm font-semibold">Units</span>
+            <div className="flex rounded-sm border border-border overflow-hidden text-sm">
+              {(['cm', 'in'] as const).map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  onClick={() => switchUnit(u)}
+                  className={`px-4 py-1.5 ${unit === u ? 'bg-[hsl(var(--ink))] text-[hsl(var(--paper))]' : ''}`}
+                >
+                  {u === 'cm' ? 'Centimetres' : 'Inches'}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="space-y-3">
             {MEASUREMENT_FIELDS.map((field) => (
               <div key={field.key} className="flex items-center gap-3">
@@ -148,7 +197,7 @@ export function ManualMeasurementForm() {
                   step="0.1"
                   value={values[field.key]}
                   onChange={(e) => handleChange(field.key, e.target.value)}
-                  placeholder="cm"
+                  placeholder={unit}
                   className="w-28 shrink-0"
                 />
               </div>

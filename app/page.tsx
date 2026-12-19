@@ -181,12 +181,25 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <Link
-          href="/measure"
-          className="mt-4 flex items-center justify-center gap-2 w-full rounded-xl bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold py-3.5 hover:opacity-90 transition-opacity"
-        >
-          Create New Measurements <ArrowRight className="h-4 w-4" />
-        </Link>
+        <div className="mt-5 rounded-2xl border border-border p-4">
+          <p className="text-center font-serif text-lg font-semibold leading-snug">
+            Measure with your phone or enter your measurements manually.
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <Link
+              href="/measure"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold py-3 text-sm hover:opacity-90 transition-opacity"
+            >
+              <Camera className="h-4 w-4" /> Use my phone
+            </Link>
+            <Link
+              href="/measurements/manual"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-[hsl(var(--ink))]/20 font-semibold py-3 text-sm hover:border-[hsl(var(--verified))] hover:text-[hsl(var(--verified))] transition-colors"
+            >
+              <Ruler className="h-4 w-4" /> Enter manually
+            </Link>
+          </div>
+        </div>
       </section>
 
       {/* Latest styles */}
@@ -223,12 +236,6 @@ export default async function HomePage() {
             </div>
           ))}
         </div>
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          Prefer a tape measure?{' '}
-          <Link href="/measurements/manual" className="underline">
-            Enter measurements manually
-          </Link>
-        </p>
       </section>
     </div>
   );

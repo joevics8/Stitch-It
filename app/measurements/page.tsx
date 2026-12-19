@@ -47,11 +47,14 @@ export default async function MeasurementsPage() {
         </div>
       )}
 
+      <p className="text-center text-sm text-muted-foreground mb-3">
+        Measure with your phone or enter your measurements manually.
+      </p>
       <Link
         href="/measure"
         className="block w-full text-center rounded-sm bg-[hsl(var(--verified))] text-white font-semibold py-3.5 mb-3 hover:opacity-90 transition-opacity"
       >
-        Create New Measurements
+        Measure with Your Phone
       </Link>
       <Link
         href="/measurements/manual"

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, AlertCircle, CheckCircle2, Paperclip } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,8 +29,27 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description.trim() || !phone.trim()) {
-      setError('Please describe the style and provide a phone/WhatsApp number.');
+    if (!description.trim()) {
+      setError('Please describe the style you want.');
+      return;
+    }
+    // Digits only, so "0803 123 4567" and "+234 803 123 4567" both pass.
+    if (phone.replace(/\D/g, '').length < 10) {
+      setError('Please enter a valid phone / WhatsApp number (at least 10 digits).');
+      return;
+    }
+    const link = imageLink.trim();
+    if (link && !/^https?:\/\//i.test(link)) {
+      setError('The reference link must start with http:// or https://');
+      return;
+    }
+    if (imageFile && !imageFile.type.startsWith('image/')) {
+      setError('The reference file must be an image.');
+      return;
+    }
+    const qty = Math.floor(Number(quantity));
+    if (!Number.isFinite(qty) || qty < 1 || qty > 5000) {
+      setError('Number of orders must be between 1 and 5000.');
       return;
     }
     setBusy(true);
@@ -41,7 +61,7 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        router.push('/login?redirect=/request-style');
+        router.push(`/login?redirect=${encodeURIComponent('/request-style')}`);
         return;
       }
 
@@ -62,12 +82,12 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
       const { error: insertError } = await supabase.from('style_requests').insert({
         user_id: user.id,
         image_url,
-        image_link: imageLink.trim() || null,
+        image_link: link || null,
         gender: gender || null,
         for_self: forSelf === 'yes' ? true : forSelf === 'no' ? false : null,
         description: description.trim(),
         customization: customization.trim() || null,
-        quantity: Number(quantity) || 1,
+        quantity: qty,
         phone: phone.trim(),
         delivery_location: deliveryLocation.trim() || null,
       });
@@ -75,7 +95,12 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
       if (insertError) throw insertError;
       setSuccess(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      // Supabase returns plain objects, not Error instances, so read .message from either.
+      const raw = (err as { message?: string } | null)?.message ?? '';
+      console.error('Style request failed', err);
+      if (/size|too large|exceeded/i.test(raw)) setError('That image is too large. Please use one under 10 MB.');
+      else if (/mime|not supported|invalid.*type/i.test(raw)) setError('That file type isn\u2019t supported. Please attach a JPG, PNG or WebP image.');
+      else setError('We couldn\u2019t submit your request. Check your connection and try again.');
     } finally {
       setBusy(false);
     }
@@ -89,6 +114,14 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
         <p className="text-sm text-muted-foreground">
           We&rsquo;ll review your style and reach out on WhatsApp with a quote.
         </p>
+        <div className="mt-6 flex justify-center gap-3">
+          <Link href="/styles" className="rounded-sm bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold px-5 py-2.5 hover:opacity-90">
+            Browse styles
+          </Link>
+          <Link href="/" className="rounded-sm border border-border font-semibold px-5 py-2.5 hover:border-[hsl(var(--verified))]">
+            Home
+          </Link>
+        </div>
       </div>
     );
   }
@@ -215,6 +248,8 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
             id="quantity"
             type="number"
             min={1}
+            max={5000}
+            inputMode="numeric"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
             className="mt-1.5"

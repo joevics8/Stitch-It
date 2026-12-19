@@ -63,7 +63,7 @@ export default async function AdminStyleRequestsPage() {
                   <a href={`tel:${r.phone}`} className="text-[hsl(var(--verified))]">
                     {r.phone}
                   </a>
-                  {r.image_link && (
+                  {r.image_link && /^https?:\/\//i.test(r.image_link) && (
                     <>
                       {' · '}
                       <a href={r.image_link} target="_blank" rel="noreferrer" className="text-[hsl(var(--verified))]">
