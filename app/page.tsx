@@ -1,6 +1,10 @@
 import Link from 'next/link';
 import { Metadata } from 'next';
-import { Camera, ImagePlus, Ruler, Scissors, Sparkles } from 'lucide-react';
+import {
+  Baby, Briefcase, Camera, Church, Gem, GraduationCap, ImagePlus, Ruler, Scissors, Shirt, Sparkles, Sun, Trophy, Wine,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { ClothingRail } from '@/components/home/ClothingRail';
 import { createClient } from '@/lib/supabase/server';
 import { StyleCard } from '@/components/styles/StyleCard';
 import { CategoryTile } from '@/components/home/CategoryTile';
@@ -11,6 +15,19 @@ export const metadata: Metadata = {
   title: 'Stitch-It — Get Measured, Get Styled',
   description: 'Get your measurements from two photos, browse styles, or request a custom design — all in one place.',
   alternates: { canonical: '/' },
+};
+
+const TYPE_ICONS: Record<string, LucideIcon> = {
+  shirt: Shirt,
+  sparkles: Sparkles,
+  gem: Gem,
+  briefcase: Briefcase,
+  baby: Baby,
+  graduation: GraduationCap,
+  trophy: Trophy,
+  wine: Wine,
+  church: Church,
+  sun: Sun,
 };
 
 type CardKey = 'male' | 'female' | 'male_kids' | 'female_kids';
@@ -113,32 +130,27 @@ export default async function HomePage() {
             </span>
           </h1>
           <p className="mt-4 whitespace-nowrap text-xs sm:text-sm tracking-tight text-muted-foreground">
-            <Link href="/measure" className="font-semibold text-[hsl(var(--ink))] underline underline-offset-4 decoration-[#D4AF6A]">
-              Measure with your phone
-            </Link>{' '}
-            or{' '}
+            Measure with your phone or enter measurements manually.
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-3 max-w-sm mx-auto">
+            <Link
+              href="/measure"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold py-3 text-sm hover:opacity-90 transition-opacity"
+            >
+              <Camera className="h-4 w-4" /> Use my phone
+            </Link>
             <Link
               href="/measurements/manual"
-              className="font-semibold text-[hsl(var(--ink))] underline underline-offset-4 decoration-[#D4AF6A]"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-[hsl(var(--ink))]/25 bg-white font-semibold py-3 text-sm hover:border-[#B8893A] hover:text-[#B8893A] transition-colors"
             >
-              enter measurements manually.
+              <Ruler className="h-4 w-4" /> Enter manually
             </Link>
-          </p>
+          </div>
         </div>
 
-        {/* Clothing categories: shown in full, wrapping naturally */}
-        <div className="relative max-w-xl mx-auto px-4 pb-7">
-          <div className="flex flex-wrap justify-center gap-2">
-            {CLOTHING_TYPES.map((t) => (
-              <Link
-                key={t.label}
-                href={t.href}
-                className="rounded-full border border-[hsl(var(--ink))]/15 bg-white px-3.5 py-1.5 text-[13px] font-medium text-[hsl(var(--ink))] transition-colors hover:border-[#B8893A] hover:text-[#B8893A]"
-              >
-                {t.label}
-              </Link>
-            ))}
-          </div>
+        {/* A tailor's rail: the range at a glance */}
+        <div className="relative px-6 pb-7">
+          <ClothingRail />
         </div>
         <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF6A]/70 to-transparent" />
       </section>
@@ -160,6 +172,26 @@ export default async function HomePage() {
             {RIGHT.map((c, i) => (
               <CategoryTile key={c.key} label={c.label} href={c.href} fallback={c.fallback} image={covers[c.key]} tall={i === 0} />
             ))}
+          </div>
+        </div>
+
+        {/* Browse by type */}
+        <div className="mt-8">
+          <p className="mb-3 text-center text-[11px] uppercase tracking-[0.28em] text-[#9A7430]">Browse by type</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {CLOTHING_TYPES.map((t) => {
+              const Icon = TYPE_ICONS[t.icon] ?? Shirt;
+              return (
+                <Link
+                  key={t.label}
+                  href={t.href}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[hsl(var(--ink))]/15 bg-white px-3.5 py-1.5 text-[13px] font-medium text-[hsl(var(--ink))] transition-colors hover:border-[#B8893A] hover:text-[#B8893A]"
+                >
+                  <Icon className="h-3.5 w-3.5 text-[#B8893A]" />
+                  {t.label}
+                </Link>
+              );
+            })}
           </div>
         </div>
 
