@@ -76,62 +76,75 @@ export default async function HomePage() {
 
   return (
     <div>
-      {/* Hero: tailoring-house look — deep ink, gold accents, a Nigerian diamond-lattice motif */}
-      <section className="relative overflow-hidden bg-[hsl(var(--ink))] text-[#F6F0E6]">
+      {/* Hero: white and airy — a woven trim, gold accents, editorial serif */}
+      <section className="relative overflow-hidden bg-white">
+        {/* Aso-oke style trim along the top */}
         <div
           aria-hidden
-          className="absolute inset-0 opacity-[0.07]"
+          className="h-2 w-full"
           style={{
             backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 4l20 20-20 20L4 24z' fill='none' stroke='%23D4AF6A' stroke-width='1'/%3E%3Ccircle cx='24' cy='24' r='2' fill='%23D4AF6A'/%3E%3C/svg%3E\")",
+              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8' viewBox='0 0 16 8'%3E%3Crect width='16' height='8' fill='%230F1B33'/%3E%3Cpath d='M8 0l4 4-4 4-4-4z' fill='%23D4AF6A'/%3E%3C/svg%3E\")",
           }}
         />
-        <div aria-hidden className="absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-[#D4AF6A]/10 blur-3xl" />
+        {/* Faint lattice behind the headline */}
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-2 h-72 opacity-[0.06]"
+          style={{
+            backgroundImage:
+              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 4l20 20-20 20L4 24z' fill='none' stroke='%23B8893A' stroke-width='1'/%3E%3Ccircle cx='24' cy='24' r='2' fill='%23B8893A'/%3E%3C/svg%3E\")",
+            maskImage: 'linear-gradient(to bottom, black 30%, transparent)',
+            WebkitMaskImage: 'linear-gradient(to bottom, black 30%, transparent)',
+          }}
+        />
 
-        <div className="relative max-w-xl mx-auto px-4 pt-9 pb-6 text-center">
-          <p className="text-[11px] uppercase tracking-[0.28em] text-[#D4AF6A]">Bespoke · Bulk · Ready-to-wear</p>
-          <h1 className="mt-4 font-serif text-[2.1rem] md:text-5xl font-semibold leading-[1.08]">
+        <div className="relative max-w-xl mx-auto px-4 pt-8 pb-5 text-center">
+          <p className="flex items-center justify-center gap-3 text-[11px] uppercase tracking-[0.28em] text-[#9A7430]">
+            <span className="h-px w-8 bg-[#D4AF6A]" />
+            Bespoke · Bulk · Ready-to-wear
+            <span className="h-px w-8 bg-[#D4AF6A]" />
+          </p>
+          <h1 className="mt-4 font-serif text-[2.1rem] md:text-5xl font-semibold leading-[1.08] text-[hsl(var(--ink))]">
             Perfectly fitted.
             <br />
-            From one outfit to <span className="italic text-[#D4AF6A]">a hundred.</span>
+            From one outfit to <span className="italic text-[#B8893A]">a hundred.</span>
           </h1>
-          <p className="mt-4 whitespace-nowrap text-xs sm:text-sm tracking-tight text-[#F6F0E6]/75">
-            <Link href="/measure" className="font-medium text-[#D4AF6A] underline underline-offset-4 decoration-[#D4AF6A]/50">
+          <p className="mt-4 whitespace-nowrap text-xs sm:text-sm tracking-tight text-muted-foreground">
+            <Link href="/measure" className="font-semibold text-[hsl(var(--ink))] underline underline-offset-4 decoration-[#D4AF6A]">
               Measure with your phone
             </Link>{' '}
             or{' '}
             <Link
               href="/measurements/manual"
-              className="font-medium text-[#D4AF6A] underline underline-offset-4 decoration-[#D4AF6A]/50"
+              className="font-semibold text-[hsl(var(--ink))] underline underline-offset-4 decoration-[#D4AF6A]"
             >
               enter measurements manually.
             </Link>
           </p>
         </div>
 
-        {/* Clothing types: small chips, two rows, scroll sideways */}
-        <div className="relative pb-6">
-          <div className="overflow-x-auto hide-scrollbar px-4">
-            <div className="mx-auto grid w-max grid-flow-col grid-rows-2 gap-x-2 gap-y-2">
-              {CLOTHING_TYPES.map((t) => (
-                <Link
-                  key={t.label}
-                  href={t.href}
-                  className="whitespace-nowrap rounded-full border border-[#F6F0E6]/20 px-3 py-1 text-xs text-[#F6F0E6]/85 transition-colors hover:border-[#D4AF6A] hover:text-[#D4AF6A]"
-                >
-                  {t.label}
-                </Link>
-              ))}
-            </div>
+        {/* Clothing categories: shown in full, wrapping naturally */}
+        <div className="relative max-w-xl mx-auto px-4 pb-7">
+          <div className="flex flex-wrap justify-center gap-2">
+            {CLOTHING_TYPES.map((t) => (
+              <Link
+                key={t.label}
+                href={t.href}
+                className="rounded-full border border-[hsl(var(--ink))]/15 bg-white px-3.5 py-1.5 text-[13px] font-medium text-[hsl(var(--ink))] transition-colors hover:border-[#B8893A] hover:text-[#B8893A]"
+              >
+                {t.label}
+              </Link>
+            ))}
           </div>
         </div>
-        <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF6A]/60 to-transparent" />
+        <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF6A]/70 to-transparent" />
       </section>
 
       {/* Choose a style — four tall cards in two staggered columns */}
       <section className="max-w-xl mx-auto px-4 pt-9 pb-8">
         <div className="mb-6 text-center">
-          <p className="text-[11px] uppercase tracking-[0.28em] text-[hsl(var(--verified))]">The collection</p>
+          <p className="text-[11px] uppercase tracking-[0.28em] text-[#9A7430]">The collection</p>
           <h2 className="mt-1 font-serif text-2xl md:text-3xl font-semibold">Choose Style</h2>
         </div>
 
@@ -158,7 +171,7 @@ export default async function HomePage() {
           <Link
             href="/request-style"
             aria-label="Upload your style"
-            className="flex w-24 shrink-0 items-center justify-center bg-[hsl(var(--ink))] text-[#D4AF6A] hover:opacity-90 transition-opacity"
+            className="flex w-24 shrink-0 items-center justify-center bg-[#D4AF6A]/15 text-[#9A7430] hover:bg-[#D4AF6A]/25 transition-colors"
           >
             <ImagePlus className="h-8 w-8" />
           </Link>

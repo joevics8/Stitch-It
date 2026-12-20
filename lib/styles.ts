@@ -4,7 +4,7 @@ export interface Style {
   gender: 'male' | 'female' | 'kid';
   /** Only meaningful when gender is 'kid'. null = not yet tagged. */
   kid_gender?: 'male' | 'female' | null;
-  category: 'party' | 'casual' | 'wedding' | 'corporate' | 'church';
+  category: 'native' | 'asoebi' | 'wedding' | 'corporate' | 'school' | 'jersey' | 'party' | 'church' | 'casual';
   price: number;
   compare_at_price: number | null;
   description: string | null;
@@ -40,13 +40,37 @@ export const GENDER_LABELS: Record<Style['gender'], string> = {
 
 export const CATEGORY_TABS: { value: Style['category'] | 'featured' | 'new'; label: string }[] = [
   { value: 'featured', label: 'Featured' },
-  { value: 'party', label: 'Party' },
-  { value: 'casual', label: 'Casual' },
+  { value: 'native', label: 'Native' },
+  { value: 'asoebi', label: 'Asoebi' },
   { value: 'wedding', label: 'Wedding' },
   { value: 'corporate', label: 'Corporate' },
+  { value: 'school', label: 'School' },
+  { value: 'jersey', label: 'Jerseys' },
+  { value: 'party', label: 'Party' },
   { value: 'church', label: 'Church' },
+  { value: 'casual', label: 'Casual' },
   { value: 'new', label: 'New' },
 ];
+
+/** Labels for the admin form and anywhere a category is shown. */
+export const CATEGORY_LABELS: Record<Style['category'], string> = {
+  native: 'Native',
+  asoebi: 'Asoebi',
+  wedding: 'Wedding wear',
+  corporate: 'Corporate wear',
+  school: 'School uniforms',
+  jersey: 'Jerseys',
+  party: 'Party wear',
+  church: 'Church wear',
+  casual: 'Casual wear',
+};
+
+/** Categories usually ordered in bulk — their page offers a quote request. */
+export const BULK_CATEGORIES: Partial<Record<Style['category'], { service: string; text: string }>> = {
+  asoebi: { service: 'asoebi', text: 'Ordering asoebi for a group?' },
+  school: { service: 'school-uniforms', text: 'Ordering uniforms for a school or class?' },
+  jersey: { service: 'jerseys', text: 'Ordering kits for a team?' },
+};
 
 export function formatNaira(amount: number): string {
   return `₦${amount.toLocaleString('en-NG')}`;

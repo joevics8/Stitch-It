@@ -8,10 +8,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
 import { compressImageFile } from '@/lib/image-compression';
-import type { Style } from '@/lib/styles';
+import { CATEGORY_LABELS, type Style } from '@/lib/styles';
 
 const GENDERS: Style['gender'][] = ['female', 'male', 'kid'];
-const CATEGORIES: Style['category'][] = ['party', 'casual', 'wedding', 'corporate', 'church'];
+const CATEGORIES = Object.keys(CATEGORY_LABELS) as Style['category'][];
 
 interface Props {
   style?: Style;
@@ -193,7 +193,7 @@ export function StyleForm({ style }: Props) {
             className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm capitalize"
           >
             {CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
+              <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
             ))}
           </select>
         </div>

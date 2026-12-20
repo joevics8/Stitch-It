@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { StyleCard } from '@/components/styles/StyleCard';
-import { CATEGORY_TABS, type Style } from '@/lib/styles';
+import { BULK_CATEGORIES, CATEGORY_TABS, type Style } from '@/lib/styles';
 import type { SortOption } from '@/lib/products';
 
 export const metadata: Metadata = { title: 'Styles' };
@@ -185,6 +185,15 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
       </div>
 
       <div className="max-w-5xl mx-auto px-4 py-6 pb-16">
+        {BULK_CATEGORIES[category as Style['category']] && (
+          <Link
+            href={`/request-style?service=${BULK_CATEGORIES[category as Style['category']]!.service}`}
+            className="mb-5 flex items-center justify-between gap-3 rounded-sm border border-[hsl(var(--verified))]/30 bg-[hsl(var(--verified))]/5 px-4 py-3 text-sm"
+          >
+            <span>{BULK_CATEGORIES[category as Style['category']]!.text} Get a quote for the whole group.</span>
+            <span className="shrink-0 font-semibold text-[hsl(var(--verified))]">Get a quote &rarr;</span>
+          </Link>
+        )}
         {styles.length === 0 ? (
           <div className="rounded-sm border border-dashed border-border p-10 text-center">
             <p className="text-sm text-muted-foreground mb-4">
