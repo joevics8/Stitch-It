@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { Metadata } from 'next';
+import { Camera, ImagePlus, Ruler, Scissors, Sparkles } from 'lucide-react';
 import {
-  Baby, Briefcase, Camera, Church, Gem, GraduationCap, ImagePlus, Ruler, Scissors, Shirt, Sparkles, Sun, Trophy, Wine,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { ClothingRail } from '@/components/home/ClothingRail';
+  BabyIcon, BriefcaseIcon, ChampagneIcon, ChurchIcon, CrownIcon, GraduationCapIcon, ShirtFoldedIcon, SneakerIcon,
+  SparkleIcon, TShirtIcon,
+} from '@phosphor-icons/react/dist/ssr';
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { GarmentIcons } from '@/components/home/GarmentIcons';
 import { createClient } from '@/lib/supabase/server';
 import { StyleCard } from '@/components/styles/StyleCard';
 import { CategoryTile } from '@/components/home/CategoryTile';
@@ -17,17 +19,17 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-const TYPE_ICONS: Record<string, LucideIcon> = {
-  shirt: Shirt,
-  sparkles: Sparkles,
-  gem: Gem,
-  briefcase: Briefcase,
-  baby: Baby,
-  graduation: GraduationCap,
-  trophy: Trophy,
-  wine: Wine,
-  church: Church,
-  sun: Sun,
+const TYPE_ICONS: Record<string, PhosphorIcon> = {
+  shirt: ShirtFoldedIcon,
+  sparkles: SparkleIcon,
+  gem: CrownIcon,
+  briefcase: BriefcaseIcon,
+  baby: BabyIcon,
+  graduation: GraduationCapIcon,
+  trophy: TShirtIcon,
+  wine: ChampagneIcon,
+  church: ChurchIcon,
+  sun: SneakerIcon,
 };
 
 type CardKey = 'male' | 'female' | 'male_kids' | 'female_kids';
@@ -117,16 +119,16 @@ export default async function HomePage() {
         />
 
         <div className="relative max-w-xl mx-auto px-4 pt-8 pb-5 text-center">
-          <p className="flex items-center justify-center gap-3 text-[11px] uppercase tracking-[0.28em] text-[#9A7430]">
-            <span className="h-px w-8 bg-[#D4AF6A]" />
+          <p className="flex items-center justify-center gap-2.5 whitespace-nowrap text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#9A7430]">
+            <span className="h-px w-6 bg-[#D4AF6A]" />
             Bespoke · Bulk · Ready-to-wear
-            <span className="h-px w-8 bg-[#D4AF6A]" />
+            <span className="h-px w-6 bg-[#D4AF6A]" />
           </p>
           <h1 className="mt-4 font-serif text-[2.1rem] md:text-5xl font-semibold leading-[1.08] text-[hsl(var(--ink))]">
             Perfectly fitted.
-            <br />
-            <span className="text-[#B8893A]">
-              From one outfit to <span className="italic">a hundred.</span>
+            <span className="block text-[#B8893A]">From one outfit</span>
+            <span className="block text-[#B8893A]">
+              to <span className="italic">a hundred.</span>
             </span>
           </h1>
           <p className="mt-4 whitespace-nowrap text-xs sm:text-sm tracking-tight text-muted-foreground">
@@ -148,9 +150,9 @@ export default async function HomePage() {
           </div>
         </div>
 
-        {/* A tailor's rail: the range at a glance */}
-        <div className="relative px-6 pb-7">
-          <ClothingRail />
+        {/* The range at a glance */}
+        <div className="relative px-4 pb-7 pt-1">
+          <GarmentIcons />
         </div>
         <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF6A]/70 to-transparent" />
       </section>
@@ -180,14 +182,14 @@ export default async function HomePage() {
           <p className="mb-3 text-center text-[11px] uppercase tracking-[0.28em] text-[#9A7430]">Browse by type</p>
           <div className="flex flex-wrap justify-center gap-2">
             {CLOTHING_TYPES.map((t) => {
-              const Icon = TYPE_ICONS[t.icon] ?? Shirt;
+              const Icon = TYPE_ICONS[t.icon] ?? ShirtFoldedIcon;
               return (
                 <Link
                   key={t.label}
                   href={t.href}
                   className="inline-flex items-center gap-1.5 rounded-full border border-[hsl(var(--ink))]/15 bg-white px-3.5 py-1.5 text-[13px] font-medium text-[hsl(var(--ink))] transition-colors hover:border-[#B8893A] hover:text-[#B8893A]"
                 >
-                  <Icon className="h-3.5 w-3.5 text-[#B8893A]" />
+                  <Icon size={16} weight="duotone" className="text-[#B8893A]" />
                   {t.label}
                 </Link>
               );
