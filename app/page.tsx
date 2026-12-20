@@ -77,7 +77,7 @@ export default async function HomePage() {
   return (
     <div>
       {/* Hero: white and airy — a woven trim, gold accents, editorial serif */}
-      <section className="relative overflow-hidden bg-white">
+      <section className="relative overflow-hidden bg-[hsl(var(--paper))]">
         {/* Aso-oke style trim along the top */}
         <div
           aria-hidden
@@ -108,7 +108,9 @@ export default async function HomePage() {
           <h1 className="mt-4 font-serif text-[2.1rem] md:text-5xl font-semibold leading-[1.08] text-[hsl(var(--ink))]">
             Perfectly fitted.
             <br />
-            From one outfit to <span className="italic text-[#B8893A]">a hundred.</span>
+            <span className="text-[#B8893A]">
+              From one outfit to <span className="italic">a hundred.</span>
+            </span>
           </h1>
           <p className="mt-4 whitespace-nowrap text-xs sm:text-sm tracking-tight text-muted-foreground">
             <Link href="/measure" className="font-semibold text-[hsl(var(--ink))] underline underline-offset-4 decoration-[#D4AF6A]">
@@ -211,6 +213,21 @@ export default async function HomePage() {
               <p className="text-xs text-muted-foreground">{step.desc}</p>
             </div>
           ))}
+        </div>
+
+        <div className="mt-8 grid grid-cols-2 gap-3 max-w-md mx-auto">
+          <Link
+            href="/measure"
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold py-3.5 text-sm hover:opacity-90 transition-opacity"
+          >
+            <Camera className="h-4 w-4" /> Measure with phone
+          </Link>
+          <Link
+            href="/measurements/manual"
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-[hsl(var(--ink))]/25 bg-white font-semibold py-3.5 text-sm hover:border-[#B8893A] hover:text-[#B8893A] transition-colors"
+          >
+            <Ruler className="h-4 w-4" /> Measure manually
+          </Link>
         </div>
       </section>
     </div>
