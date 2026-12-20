@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, AlertCircle, CheckCircle2, Paperclip } from 'lucide-react';
@@ -26,6 +26,14 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+
+  // The submit button is at the bottom of a long form, so an error shown only at the top
+  // is invisible and the button looks dead. Mirror it above the button and keep that in view.
+  useEffect(() => {
+    if (error) submitRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [error]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,11 +75,23 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
 
       let image_url: string | null = null;
       if (imageFile) {
-        const compressed = await compressImageFile(imageFile);
-        const path = `${user.id}/${Date.now()}-${compressed.name}`;
+        setStatus('Uploading photo…');
+        let toUpload: File = imageFile;
+        try {
+          toUpload = await compressImageFile(imageFile);
+        } catch {
+          // Some formats (e.g. HEIC) can't be decoded by the browser. Upload the original if it's small enough.
+          if (imageFile.size > 10 * 1024 * 1024) {
+            throw new Error('That image is too large. Please use one under 10 MB.');
+          }
+        }
+        // Storage rejects many characters in keys (spaces, brackets, accents, emoji): keep it plain.
+        const ext = (toUpload.name.match(/\.([a-zA-Z0-9]{2,5})$/)?.[1] ?? 'jpg').toLowerCase();
+        const base = toUpload.name.replace(/\.[^.]*$/, '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'photo';
+        const path = `${user.id}/${Date.now()}-${base}.${ext}`;
         const { error: uploadError } = await supabase.storage
           .from('style-requests')
-          .upload(path, compressed);
+          .upload(path, toUpload, { contentType: toUpload.type || 'image/jpeg' });
         if (uploadError) throw uploadError;
         const { data: signed } = await supabase.storage
           .from('style-requests')
@@ -79,6 +99,7 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
         image_url = signed?.signedUrl ?? path;
       }
 
+      setStatus('Sending your request…');
       const { error: insertError } = await supabase.from('style_requests').insert({
         user_id: user.id,
         image_url,
@@ -100,9 +121,10 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
       console.error('Style request failed', err);
       if (/size|too large|exceeded/i.test(raw)) setError('That image is too large. Please use one under 10 MB.');
       else if (/mime|not supported|invalid.*type/i.test(raw)) setError('That file type isn\u2019t supported. Please attach a JPG, PNG or WebP image.');
-      else setError('We couldn\u2019t submit your request. Check your connection and try again.');
+      else setError(`We couldn\u2019t submit your request${raw ? `: ${raw}` : '. Check your connection and try again.'}`);
     } finally {
       setBusy(false);
+      setStatus(null);
     }
   };
 
@@ -284,9 +306,15 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
           />
         </div>
 
-        <Button type="submit" className="w-full" disabled={busy}>
+        {error && (
+          <p role="alert" className="flex items-start gap-2 text-sm text-[hsl(var(--rust))]">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+            <span>{error}</span>
+          </p>
+        )}
+        <Button ref={submitRef} type="submit" className="w-full" disabled={busy}>
           {busy && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-          {busy ? 'Submitting…' : 'Submit Request'}
+          {busy ? status ?? 'Submitting…' : 'Submit Request'}
         </Button>
       </form>
     </div>
