@@ -1,28 +1,16 @@
 import Link from 'next/link';
 import { Metadata } from 'next';
-import {
-  ArrowRight, Camera, Gem, GraduationCap, ImagePlus, Ruler, Scissors, ShoppingBag, Sparkles, Trophy, Users,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { SERVICES } from '@/lib/services';
+import { Camera, ImagePlus, Ruler, Scissors, Sparkles } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { StyleCard } from '@/components/styles/StyleCard';
+import { CategoryTile } from '@/components/home/CategoryTile';
+import { CLOTHING_TYPES } from '@/lib/clothing-types';
 import type { Style } from '@/lib/styles';
 
 export const metadata: Metadata = {
   title: 'Stitch-It — Get Measured, Get Styled',
   description: 'Get your measurements from two photos, browse styles, or request a custom design — all in one place.',
   alternates: { canonical: '/' },
-};
-
-const SERVICE_ICONS: Record<string, LucideIcon> = {
-  bespoke: Scissors,
-  bulk: Users,
-  asoebi: Sparkles,
-  'wedding-suits': Gem,
-  'school-uniforms': GraduationCap,
-  jerseys: Trophy,
-  premade: ShoppingBag,
 };
 
 type CardKey = 'male' | 'female' | 'male_kids' | 'female_kids';
@@ -83,91 +71,86 @@ async function getHomeData(): Promise<{ latest: Style[]; covers: Partial<Record<
   }
 }
 
-function CategoryTile({ card, image, tall }: { card: CategoryCard; image?: string; tall: boolean }) {
-  return (
-    <Link
-      href={card.href}
-      className={`group relative block overflow-hidden rounded-2xl bg-gradient-to-br ${card.fallback} ${
-        tall ? 'aspect-[3/5]' : 'aspect-[3/4.2]'
-      }`}
-    >
-      {image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={image}
-          alt=""
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-      )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-      <span className="absolute bottom-3 left-3 right-3 font-serif text-lg font-semibold leading-tight text-white drop-shadow">
-        {card.label}
-      </span>
-    </Link>
-  );
-}
-
 export default async function HomePage() {
   const { latest, covers } = await getHomeData();
 
   return (
     <div>
-      {/* Headline + everything we make */}
-      <section className="border-b border-border bg-dot-grid bg-hero-glow">
-        <div className="max-w-xl mx-auto px-4 pt-8 pb-7 text-center">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[hsl(var(--verified))] mb-3">
-            Bespoke · Bulk · Ready-to-wear
-          </p>
-          <h1 className="font-serif text-3xl md:text-4xl font-semibold leading-[1.1] text-[hsl(var(--ink))]">
+      {/* Hero: tailoring-house look — deep ink, gold accents, a Nigerian diamond-lattice motif */}
+      <section className="relative overflow-hidden bg-[hsl(var(--ink))] text-[#F6F0E6]">
+        <div
+          aria-hidden
+          className="absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 4l20 20-20 20L4 24z' fill='none' stroke='%23D4AF6A' stroke-width='1'/%3E%3Ccircle cx='24' cy='24' r='2' fill='%23D4AF6A'/%3E%3C/svg%3E\")",
+          }}
+        />
+        <div aria-hidden className="absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-[#D4AF6A]/10 blur-3xl" />
+
+        <div className="relative max-w-xl mx-auto px-4 pt-9 pb-6 text-center">
+          <p className="text-[11px] uppercase tracking-[0.28em] text-[#D4AF6A]">Bespoke · Bulk · Ready-to-wear</p>
+          <h1 className="mt-4 font-serif text-[2.1rem] md:text-5xl font-semibold leading-[1.08]">
             Perfectly fitted.
             <br />
-            From one outfit to{' '}
-            <span className="italic text-[hsl(var(--verified))]">a hundred.</span>
+            From one outfit to <span className="italic text-[#D4AF6A]">a hundred.</span>
           </h1>
-          <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-sm mx-auto">
-            Tailor-made clothes, asoebi, uniforms and jerseys — sized from two photos on your phone. No tape measure,
-            no fittings.
+          <p className="mt-4 whitespace-nowrap text-xs sm:text-sm tracking-tight text-[#F6F0E6]/75">
+            <Link href="/measure" className="font-medium text-[#D4AF6A] underline underline-offset-4 decoration-[#D4AF6A]/50">
+              Measure with your phone
+            </Link>{' '}
+            or{' '}
+            <Link
+              href="/measurements/manual"
+              className="font-medium text-[#D4AF6A] underline underline-offset-4 decoration-[#D4AF6A]/50"
+            >
+              enter measurements manually.
+            </Link>
           </p>
+        </div>
 
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {SERVICES.map((s) => {
-              const Icon = SERVICE_ICONS[s.slug] ?? Scissors;
-              return (
+        {/* Clothing types: small chips, two rows, scroll sideways */}
+        <div className="relative pb-6">
+          <div className="overflow-x-auto hide-scrollbar px-4">
+            <div className="mx-auto grid w-max grid-flow-col grid-rows-2 gap-x-2 gap-y-2">
+              {CLOTHING_TYPES.map((t) => (
                 <Link
-                  key={s.slug}
-                  href={s.href}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[hsl(var(--ink))]/15 bg-[hsl(var(--paper))] px-3.5 py-2 text-sm font-medium hover:border-[hsl(var(--verified))] hover:text-[hsl(var(--verified))] transition-colors"
+                  key={t.label}
+                  href={t.href}
+                  className="whitespace-nowrap rounded-full border border-[#F6F0E6]/20 px-3 py-1 text-xs text-[#F6F0E6]/85 transition-colors hover:border-[#D4AF6A] hover:text-[#D4AF6A]"
                 >
-                  <Icon className="h-4 w-4 text-[hsl(var(--verified))]" />
-                  {s.label}
+                  {t.label}
                 </Link>
-              );
-            })}
+              ))}
+            </div>
           </div>
         </div>
+        <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF6A]/60 to-transparent" />
       </section>
 
       {/* Choose a style — four tall cards in two staggered columns */}
-      <section className="max-w-xl mx-auto px-4 pt-8 pb-8">
-        <h2 className="font-serif text-xl md:text-2xl font-semibold text-center mb-5">Choose Style</h2>
+      <section className="max-w-xl mx-auto px-4 pt-9 pb-8">
+        <div className="mb-6 text-center">
+          <p className="text-[11px] uppercase tracking-[0.28em] text-[hsl(var(--verified))]">The collection</p>
+          <h2 className="mt-1 font-serif text-2xl md:text-3xl font-semibold">Choose Style</h2>
+        </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-3">
             {LEFT.map((c, i) => (
-              <CategoryTile key={c.key} card={c} image={covers[c.key]} tall={i === 1} />
+              <CategoryTile key={c.key} label={c.label} href={c.href} fallback={c.fallback} image={covers[c.key]} tall={i === 1} />
             ))}
           </div>
           <div className="flex flex-col gap-3 mt-10">
             {RIGHT.map((c, i) => (
-              <CategoryTile key={c.key} card={c} image={covers[c.key]} tall={i === 0} />
+              <CategoryTile key={c.key} label={c.label} href={c.href} fallback={c.fallback} image={covers[c.key]} tall={i === 0} />
             ))}
           </div>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-border overflow-hidden flex">
+        <div className="mt-6 rounded-xl border border-border overflow-hidden flex">
           <div className="flex-1 p-4">
-            <p className="font-semibold">Upload Your Style</p>
+            <p className="font-serif text-lg font-semibold">Upload Your Style</p>
             <p className="mt-1 text-xs text-muted-foreground">
               Do you have a specific style you want to sew? Upload it and we&rsquo;ll generate an invoice for you.
             </p>
@@ -175,30 +158,10 @@ export default async function HomePage() {
           <Link
             href="/request-style"
             aria-label="Upload your style"
-            className="flex w-24 shrink-0 items-center justify-center bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))] hover:bg-[hsl(var(--verified))]/15 transition-colors"
+            className="flex w-24 shrink-0 items-center justify-center bg-[hsl(var(--ink))] text-[#D4AF6A] hover:opacity-90 transition-opacity"
           >
             <ImagePlus className="h-8 w-8" />
           </Link>
-        </div>
-
-        <div className="mt-5 rounded-2xl border border-border p-4">
-          <p className="text-center font-serif text-lg font-semibold leading-snug">
-            Measure with your phone or enter your measurements manually.
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <Link
-              href="/measure"
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold py-3 text-sm hover:opacity-90 transition-opacity"
-            >
-              <Camera className="h-4 w-4" /> Use my phone
-            </Link>
-            <Link
-              href="/measurements/manual"
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-[hsl(var(--ink))]/20 font-semibold py-3 text-sm hover:border-[hsl(var(--verified))] hover:text-[hsl(var(--verified))] transition-colors"
-            >
-              <Ruler className="h-4 w-4" /> Enter manually
-            </Link>
-          </div>
         </div>
       </section>
 
