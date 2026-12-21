@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { errorText } from '@/lib/admin-form';
 
 export function DeleteProductButton({ productId, productName }: { productId: string; productName: string }) {
   const router = useRouter();
@@ -15,7 +16,7 @@ export function DeleteProductButton({ productId, productName }: { productId: str
     const { error } = await supabase.from('products').delete().eq('id', productId);
     setBusy(false);
     if (error) {
-      alert('Could not delete this product.');
+      alert(`Could not delete this product: ${errorText(error)}`);
       return;
     }
     router.refresh();

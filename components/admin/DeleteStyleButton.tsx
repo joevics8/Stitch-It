@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { errorText } from '@/lib/admin-form';
 
 export function DeleteStyleButton({ styleId, styleName }: { styleId: string; styleName: string }) {
   const router = useRouter();
@@ -15,7 +16,7 @@ export function DeleteStyleButton({ styleId, styleName }: { styleId: string; sty
     const { error } = await supabase.from('styles').delete().eq('id', styleId);
     setBusy(false);
     if (error) {
-      alert('Could not delete this style.');
+      alert(`Could not delete this style: ${errorText(error)}`);
       return;
     }
     router.refresh();

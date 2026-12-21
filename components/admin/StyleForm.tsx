@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, AlertCircle, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
-import { compressImageFile } from '@/lib/image-compression';
+import { errorText, parseMoney, uploadPublicImages } from '@/lib/admin-form';
+import { FormMessage } from '@/components/admin/FormMessage';
 import { CATEGORY_LABELS, type Style } from '@/lib/styles';
 
 const GENDERS: Style['gender'][] = ['female', 'male', 'kid'];
@@ -43,10 +44,13 @@ export function StyleForm({ style }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !price) {
-      setError('Name and price are required.');
-      return;
-    }
+    const priceNum = parseMoney(price);
+    const compareNum = compareAtPrice.trim() ? parseMoney(compareAtPrice) : null;
+    const deliveryNum = deliveryCost.trim() ? parseMoney(deliveryCost) : 0;
+    if (!name.trim()) return setError('Please enter the style name.');
+    if (priceNum === null || priceNum <= 0) return setError('Please enter a valid price, e.g. 15000.');
+    if (compareAtPrice.trim() && compareNum === null) return setError('The compare-at price is not a valid number.');
+    if (deliveryNum === null) return setError('The delivery cost is not a valid number.');
     setBusy(true);
     setError(null);
 
@@ -57,15 +61,7 @@ export function StyleForm({ style }: Props) {
       } = await supabase.auth.getUser();
       if (!user) throw new Error('Not signed in.');
 
-      const uploadedUrls: string[] = [];
-      for (const file of newFiles) {
-        const compressed = await compressImageFile(file);
-        const path = `${user.id}/${Date.now()}-${compressed.name}`;
-        const { error: uploadError } = await supabase.storage.from('styles').upload(path, compressed);
-        if (uploadError) throw uploadError;
-        const { data: pub } = supabase.storage.from('styles').getPublicUrl(path);
-        uploadedUrls.push(pub.publicUrl);
-      }
+      const uploadedUrls = await uploadPublicImages(supabase, 'styles', user.id, newFiles);
 
       const payload = {
         name: name.trim(),
@@ -73,8 +69,8 @@ export function StyleForm({ style }: Props) {
         // Only sent for kids styles so other saves don't depend on the kid_gender migration.
         ...(gender === 'kid' ? { kid_gender: kidGender || null } : {}),
         category,
-        price: Number(price),
-        compare_at_price: compareAtPrice ? Number(compareAtPrice) : null,
+        price: priceNum,
+        compare_at_price: compareNum,
         description: description.trim() || null,
         fabric_details: fabricDetails.trim() || null,
         materials: materials
@@ -82,7 +78,7 @@ export function StyleForm({ style }: Props) {
           .map((m) => m.trim())
           .filter(Boolean),
         delivery_timeline: deliveryTimeline.trim() || null,
-        delivery_cost: deliveryCost ? Number(deliveryCost) : 0,
+        delivery_cost: deliveryNum,
         is_new: isNew,
         is_active: isActive,
         images: [...existingImages, ...uploadedUrls],
@@ -96,20 +92,15 @@ export function StyleForm({ style }: Props) {
       router.push('/admin/styles');
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      console.error('Style save failed', err);
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-xl space-y-5">
-      {error && (
-        <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+    <form onSubmit={handleSubmit} noValidate className="max-w-xl space-y-5">
 
       <div>
         <Label className="text-sm font-semibold">Images</Label>
@@ -202,11 +193,11 @@ export function StyleForm({ style }: Props) {
       <div className="grid grid-cols-2 gap-4">
         <div>
           <Label htmlFor="price" className="text-sm font-semibold">Price (₦)</Label>
-          <Input id="price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} required className="mt-1.5" />
+          <Input id="price" type="text" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} required className="mt-1.5" />
         </div>
         <div>
           <Label htmlFor="compareAtPrice" className="text-sm font-semibold">Compare-at price (₦)</Label>
-          <Input id="compareAtPrice" type="number" value={compareAtPrice} onChange={(e) => setCompareAtPrice(e.target.value)} className="mt-1.5" />
+          <Input id="compareAtPrice" type="text" inputMode="decimal" value={compareAtPrice} onChange={(e) => setCompareAtPrice(e.target.value)} className="mt-1.5" />
         </div>
       </div>
 
@@ -244,7 +235,7 @@ export function StyleForm({ style }: Props) {
         </div>
         <div>
           <Label htmlFor="deliveryCost" className="text-sm font-semibold">Delivery cost (₦)</Label>
-          <Input id="deliveryCost" type="number" value={deliveryCost} onChange={(e) => setDeliveryCost(e.target.value)} className="mt-1.5" />
+          <Input id="deliveryCost" type="text" inputMode="decimal" value={deliveryCost} onChange={(e) => setDeliveryCost(e.target.value)} className="mt-1.5" />
         </div>
       </div>
 
@@ -259,9 +250,10 @@ export function StyleForm({ style }: Props) {
         </label>
       </div>
 
+      <FormMessage error={error} />
       <Button type="submit" disabled={busy} className="w-full sm:w-auto">
         {busy && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-        {isEdit ? 'Save Changes' : 'Add Style'}
+        {busy ? (newFiles.length ? 'Uploading & saving…' : 'Saving…') : isEdit ? 'Save Changes' : 'Add Style'}
       </Button>
     </form>
   );

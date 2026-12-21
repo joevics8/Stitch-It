@@ -24,8 +24,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div>
       <div className="border-b border-border bg-[hsl(var(--ink))] text-[hsl(var(--paper))]">
         <div className="max-w-5xl mx-auto px-4 h-14 flex items-center gap-6">
-          <span className="font-serif font-semibold">Stitch-It Admin</span>
-          <nav className="flex items-center gap-5 text-sm">
+          <span className="font-serif font-semibold shrink-0">Stitch-It Admin</span>
+          <nav className="flex flex-1 items-center gap-5 text-sm overflow-x-auto whitespace-nowrap hide-scrollbar">
             <Link href="/admin/styles" className="hover:text-[hsl(var(--seal))] transition-colors">
               Styles
             </Link>

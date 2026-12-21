@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { errorText } from '@/lib/admin-form';
 
 export function CouponRowActions({ couponId, isActive }: { couponId: string; isActive: boolean }) {
   const router = useRouter();
@@ -11,8 +12,12 @@ export function CouponRowActions({ couponId, isActive }: { couponId: string; isA
   const toggleActive = async () => {
     setBusy(true);
     const supabase = createClient();
-    await supabase.from('coupons').update({ is_active: !isActive }).eq('id', couponId);
+    const { error } = await supabase.from('coupons').update({ is_active: !isActive }).eq('id', couponId);
     setBusy(false);
+    if (error) {
+      alert(`Could not update the coupon: ${errorText(error)}`);
+      return;
+    }
     router.refresh();
   };
 
@@ -20,8 +25,12 @@ export function CouponRowActions({ couponId, isActive }: { couponId: string; isA
     if (!confirm('Delete this coupon?')) return;
     setBusy(true);
     const supabase = createClient();
-    await supabase.from('coupons').delete().eq('id', couponId);
+    const { error } = await supabase.from('coupons').delete().eq('id', couponId);
     setBusy(false);
+    if (error) {
+      alert(`Could not delete the coupon: ${errorText(error)}`);
+      return;
+    }
     router.refresh();
   };
 

@@ -1,3 +1,4 @@
+import { RequestStatusSelect } from '@/components/admin/RequestStatusSelect';
 import { createClient } from '@/lib/supabase/server';
 
 interface StyleRequestRow {
@@ -45,9 +46,7 @@ export default async function AdminStyleRequestsPage() {
                   <span className="text-xs font-mono uppercase tracking-wide text-muted-foreground">
                     {new Date(r.created_at).toLocaleDateString('en-GB')}
                   </span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-sm bg-muted capitalize">
-                    {r.status}
-                  </span>
+                  <RequestStatusSelect requestId={r.id} status={r.status} />
                 </div>
                 <p className="text-sm mb-1">{r.description}</p>
                 {r.customization && (

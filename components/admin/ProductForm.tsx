@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, AlertCircle, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
-import { compressImageFile } from '@/lib/image-compression';
+import { errorText, parseMoney, uploadPublicImages } from '@/lib/admin-form';
+import { FormMessage } from '@/components/admin/FormMessage';
 import { PRODUCT_CATEGORIES, type Product } from '@/lib/products';
 
 interface Props {
@@ -35,9 +36,14 @@ export function ProductForm({ product }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !price) {
-      setError('Name and price are required.');
-      return;
+    const priceNum = parseMoney(price);
+    const compareNum = compareAtPrice.trim() ? parseMoney(compareAtPrice) : null;
+    const ratingNum = Number(rating);
+    if (!name.trim()) return setError('Please enter the product name.');
+    if (priceNum === null || priceNum <= 0) return setError('Please enter a valid price, e.g. 15000.');
+    if (compareAtPrice.trim() && compareNum === null) return setError('The compare-at price is not a valid number.');
+    if (rating.trim() && (!Number.isFinite(ratingNum) || ratingNum < 0 || ratingNum > 5)) {
+      return setError('Rating must be between 0 and 5.');
     }
     setBusy(true);
     setError(null);
@@ -49,25 +55,17 @@ export function ProductForm({ product }: Props) {
       } = await supabase.auth.getUser();
       if (!user) throw new Error('Not signed in.');
 
-      const uploadedUrls: string[] = [];
-      for (const file of newFiles) {
-        const compressed = await compressImageFile(file);
-        const path = `${user.id}/${Date.now()}-${compressed.name}`;
-        const { error: uploadError } = await supabase.storage.from('products').upload(path, compressed);
-        if (uploadError) throw uploadError;
-        const { data: pub } = supabase.storage.from('products').getPublicUrl(path);
-        uploadedUrls.push(pub.publicUrl);
-      }
+      const uploadedUrls = await uploadPublicImages(supabase, 'products', user.id, newFiles);
 
       const payload = {
         name: name.trim(),
         category,
         gender,
-        price: Number(price),
-        compare_at_price: compareAtPrice ? Number(compareAtPrice) : null,
+        price: priceNum,
+        compare_at_price: compareNum,
         description: description.trim() || null,
-        rating: Number(rating) || 0,
-        rating_count: Number(ratingCount) || 0,
+        rating: rating.trim() ? ratingNum : 0,
+        rating_count: Math.max(0, Math.floor(Number(ratingCount) || 0)),
         is_new: isNew,
         is_active: isActive,
         images: [...existingImages, ...uploadedUrls],
@@ -81,20 +79,15 @@ export function ProductForm({ product }: Props) {
       router.push('/admin/products');
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      console.error('Product save failed', err);
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-xl space-y-5">
-      {error && (
-        <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+    <form onSubmit={handleSubmit} noValidate className="max-w-xl space-y-5">
 
       <div>
         <Label className="text-sm font-semibold">Images</Label>
@@ -173,11 +166,11 @@ export function ProductForm({ product }: Props) {
       <div className="grid grid-cols-2 gap-4">
         <div>
           <Label htmlFor="price" className="text-sm font-semibold">Price (₦)</Label>
-          <Input id="price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} required className="mt-1.5" />
+          <Input id="price" type="text" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} required className="mt-1.5" />
         </div>
         <div>
           <Label htmlFor="compareAtPrice" className="text-sm font-semibold">Compare-at price (₦)</Label>
-          <Input id="compareAtPrice" type="number" value={compareAtPrice} onChange={(e) => setCompareAtPrice(e.target.value)} className="mt-1.5" />
+          <Input id="compareAtPrice" type="text" inputMode="decimal" value={compareAtPrice} onChange={(e) => setCompareAtPrice(e.target.value)} className="mt-1.5" />
         </div>
       </div>
 
@@ -214,6 +207,7 @@ export function ProductForm({ product }: Props) {
         </label>
       </div>
 
+      <FormMessage error={error} />
       <Button type="submit" disabled={busy} className="w-full sm:w-auto">
         {busy && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
         {isEdit ? 'Save Changes' : 'Add Product'}

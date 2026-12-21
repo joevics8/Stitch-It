@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Order } from '@/lib/orders';
+import { errorText } from '@/lib/admin-form';
 
 const STATUSES: Order['status'][] = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
 
@@ -20,7 +21,7 @@ export function OrderStatusSelect({ orderId, status }: { orderId: string; status
     const { error } = await supabase.from('orders').update({ status: next }).eq('id', orderId);
     setBusy(false);
     if (error) {
-      alert('Could not update order status.');
+      alert(`Could not update order status: ${errorText(error)}`);
       setValue(status);
       return;
     }
