@@ -93,10 +93,8 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
           .from('style-requests')
           .upload(path, toUpload, { contentType: toUpload.type || 'image/jpeg' });
         if (uploadError) throw uploadError;
-        const { data: signed } = await supabase.storage
-          .from('style-requests')
-          .createSignedUrl(path, 60 * 60 * 24 * 365);
-        image_url = signed?.signedUrl ?? path;
+        // Store the file path; the admin page creates a fresh link each time it is viewed.
+        image_url = path;
       }
 
       setStatus('Sending your request…');

@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { formatNaira } from '@/lib/styles';
-import { type Order } from '@/lib/orders';
+import { returnWindowText, type Order } from '@/lib/orders';
 
 export const metadata: Metadata = { title: 'Order Details' };
 export const dynamic = 'force-dynamic';
@@ -27,6 +27,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
 
   const order = data as Order;
   const Icon = STATUS_ICON[order.payment_status];
+  const returnText = returnWindowText(order);
 
   return (
     <div className="max-w-lg mx-auto px-4 py-10 pb-32">
@@ -53,6 +54,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             Order status: <span className="font-semibold capitalize">{order.status}</span>
           </p>
         )}
+        {returnText && <p className="text-xs text-muted-foreground mt-1">{returnText}</p>}
       </div>
 
       <div className="rounded-sm border border-border p-4 mb-4 space-y-2">

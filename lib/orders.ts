@@ -44,6 +44,7 @@ export interface Order {
   status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   created_at: string;
   updated_at: string;
+  delivered_at?: string | null;
 }
 
 export const NIGERIA_STATES = [
@@ -55,3 +56,24 @@ export const NIGERIA_STATES = [
 ];
 
 export const EXPRESS_DELIVERY_FEE = 5000;
+
+export const RETURN_WINDOW_HOURS = 24;
+
+/** "22 Dec, 3:40 pm" in Nigerian time. */
+export function formatLagosTime(date: Date): string {
+  return date.toLocaleString('en-GB', {
+    timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true,
+  });
+}
+
+/** Delivery and return-deadline text, or null if delivery hasn't been recorded. */
+export function returnWindowText(order: Pick<Order, 'delivered_at' | 'items'>): string | null {
+  if (!order.delivered_at) return null;
+  const delivered = new Date(order.delivered_at);
+  const text = `Delivered ${formatLagosTime(delivered)}.`;
+  // Only ready-made accessories have the return window.
+  if (!order.items.some((i) => i.product_id)) return text;
+  const deadline = new Date(delivered.getTime() + RETURN_WINDOW_HOURS * 60 * 60 * 1000);
+  const open = Date.now() < deadline.getTime();
+  return `${text} Accessory returns ${open ? 'close' : 'closed'} ${formatLagosTime(deadline)}.`;
+}

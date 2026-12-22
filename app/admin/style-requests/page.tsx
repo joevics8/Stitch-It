@@ -18,6 +18,12 @@ interface StyleRequestRow {
 
 export const dynamic = 'force-dynamic';
 
+/** Newer rows hold a storage path; older ones hold a signed URL that expires. Both contain the path. */
+function storagePath(value: string): string {
+  const signed = value.match(/\/object\/sign\/style-requests\/([^?]+)/);
+  return signed ? decodeURIComponent(signed[1]) : value;
+}
+
 export default async function AdminStyleRequestsPage() {
   const supabase = createClient();
   const { data } = await supabase
@@ -25,7 +31,17 @@ export default async function AdminStyleRequestsPage() {
     .select('*')
     .order('created_at', { ascending: false });
 
-  const requests = (data ?? []) as StyleRequestRow[];
+  const rows = (data ?? []) as StyleRequestRow[];
+
+  const requests = await Promise.all(
+    rows.map(async (r) => {
+      if (!r.image_url) return r;
+      const { data: signed } = await supabase.storage
+        .from('style-requests')
+        .createSignedUrl(storagePath(r.image_url), 60 * 60);
+      return { ...r, image_url: signed?.signedUrl ?? null };
+    })
+  );
 
   return (
     <div>

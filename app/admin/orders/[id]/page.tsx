@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { formatNaira } from '@/lib/styles';
 import { MEASUREMENT_FIELDS } from '@/lib/measurements';
-import type { Order } from '@/lib/orders';
+import { returnWindowText, type Order } from '@/lib/orders';
 import { OrderStatusSelect } from '@/components/admin/OrderStatusSelect';
 
 export const dynamic = 'force-dynamic';
@@ -35,6 +35,9 @@ export default async function AdminOrderSheetPage({ params }: { params: { id: st
           <p className="text-xs text-muted-foreground mt-0.5">
             Payment: <span className="font-semibold capitalize">{order.payment_status}</span>
           </p>
+          {returnWindowText(order) && (
+            <p className="text-xs text-muted-foreground mt-0.5">{returnWindowText(order)}</p>
+          )}
         </div>
         <OrderStatusSelect orderId={order.id} status={order.status} />
       </div>
