@@ -42,6 +42,11 @@ export function CheckoutForm() {
   const [error, setError] = useState<string | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
 
+  // Coming back to checkout in the same session: the script is already on the page.
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.PaystackPop) setScriptReady(true);
+  }, []);
+
   useEffect(() => {
     const supabase = createClient();
     Promise.all([
@@ -117,8 +122,12 @@ export function CheckoutForm() {
       return;
     }
     const publicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY;
-    if (!publicKey || !scriptReady || !window.PaystackPop) {
-      setError('Payment isn\u2019t ready yet. Please wait a moment and try again.');
+    if (!publicKey) {
+      setError('Payment isn\u2019t set up yet: the Paystack public key is missing. Please contact support.');
+      return;
+    }
+    if (!scriptReady || !window.PaystackPop) {
+      setError('Payment is still loading. Please wait a moment and try again.');
       return;
     }
 
@@ -197,6 +206,8 @@ export function CheckoutForm() {
       <Script
         src="https://js.paystack.co/v1/inline.js"
         onLoad={() => setScriptReady(true)}
+        // onLoad only fires the first time the script is added; onReady fires on every visit.
+        onReady={() => setScriptReady(true)}
         strategy="afterInteractive"
       />
 
