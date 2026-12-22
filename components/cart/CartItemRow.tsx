@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2, Loader2, Minus, Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -9,29 +9,36 @@ import { lineItemInfo } from '@/lib/cart';
 
 export function CartItemRow({ item }: { item: CartItem }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  // Stay disabled until the refreshed bag arrives, then unlock the buttons again.
+  const busy = saving || refreshing;
 
   const info = lineItemInfo(item);
   if (!info) return null;
 
-  const handleRemove = async () => {
-    setBusy(true);
-    const supabase = createClient();
-    await supabase.from('cart_items').delete().eq('id', item.id);
-    router.refresh();
-  };
-
-  const handleQuantity = async (delta: number) => {
-    const next = item.quantity + delta;
-    if (next < 1) {
-      handleRemove();
+  const save = async (quantity: number) => {
+    setSaving(true);
+    setError(null);
+    const table = createClient().from('cart_items');
+    const { error: saveError } =
+      quantity < 1
+        ? await table.delete().eq('id', item.id)
+        : await table.update({ quantity }).eq('id', item.id);
+    setSaving(false);
+    if (saveError) {
+      setError('Could not update your bag. Please try again.');
       return;
     }
-    if (next > 20) return;
-    setBusy(true);
-    const supabase = createClient();
-    await supabase.from('cart_items').update({ quantity: next }).eq('id', item.id);
-    router.refresh();
+    startRefresh(() => router.refresh());
+  };
+
+  const handleRemove = () => save(0);
+
+  const handleQuantity = (delta: number) => {
+    const next = item.quantity + delta;
+    if (next <= 20) save(next);
   };
 
   return (
@@ -45,6 +52,8 @@ export function CartItemRow({ item }: { item: CartItem }) {
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium line-clamp-2">{info.name}</p>
         {item.color && <p className="text-xs text-muted-foreground mt-1">Color: {item.color}</p>}
+        {item.customization_notes && <p className="text-xs text-muted-foreground">{item.customization_notes}</p>}
+        {error && <p role="alert" className="text-xs text-[hsl(var(--rust))]">{error}</p>}
         <div className="flex items-center justify-between mt-2">
           <div className="flex items-center gap-2 rounded-sm border border-border">
             <button

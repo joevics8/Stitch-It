@@ -48,6 +48,11 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               : 'Payment pending'}
         </h1>
         <p className="text-xs text-muted-foreground font-mono">{order.payment_reference}</p>
+        {order.payment_status === 'paid' && (
+          <p className="text-sm mt-2">
+            Order status: <span className="font-semibold capitalize">{order.status}</span>
+          </p>
+        )}
       </div>
 
       <div className="rounded-sm border border-border p-4 mb-4 space-y-2">
@@ -60,6 +65,16 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             <span className="font-medium">{formatNaira(item.price * item.quantity)}</span>
           </div>
         ))}
+        <div className="flex justify-between text-sm pt-2 border-t border-border">
+          <span className="text-muted-foreground">Delivery</span>
+          <span>{formatNaira(order.delivery_fee)}</span>
+        </div>
+        {order.express_fee > 0 && (
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">Express delivery</span>
+            <span>{formatNaira(order.express_fee)}</span>
+          </div>
+        )}
         {order.discount > 0 && (
           <div className="flex justify-between text-sm text-[hsl(var(--verified))] pt-2 border-t border-border">
             <span>Coupon ({order.coupon_code})</span>

@@ -110,7 +110,7 @@ export function ManualMeasurementForm() {
       return;
     }
 
-    const payload: Record<string, unknown> = { name: values.name.trim(), source: 'manual', unit };
+    const payload: Record<string, unknown> = { name: values.name.trim(), unit };
     for (const field of MEASUREMENT_FIELDS) {
       const raw = values[field.key];
       payload[field.key] = raw === '' ? null : Number(raw);
@@ -118,7 +118,7 @@ export function ManualMeasurementForm() {
 
     const result = editId
       ? await supabase.from('measurement_profiles').update(payload).eq('id', editId)
-      : await supabase.from('measurement_profiles').insert({ ...payload, user_id: user.id });
+      : await supabase.from('measurement_profiles').insert({ ...payload, source: 'manual', user_id: user.id });
 
     setSaving(false);
     if (result.error) {

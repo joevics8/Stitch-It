@@ -55,7 +55,7 @@ export default async function OrdersPage() {
                         : 'bg-muted text-muted-foreground'
                   }`}
                 >
-                  {order.payment_status}
+                  {order.payment_status === 'paid' ? order.status : order.payment_status}
                 </span>
               </div>
               <p className="text-sm text-muted-foreground truncate">
