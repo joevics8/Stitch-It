@@ -417,7 +417,7 @@ export function MeasureFlow() {
   const captureIssue = front?.hasCriticalIssue || side?.hasCriticalIssue;
 
   return (
-    <div className="max-w-md mx-auto px-4 py-10 pb-28">
+    <div className="max-w-md md:max-w-xl mx-auto px-4 py-10 pb-28 md:pb-16">
       <input
         ref={cameraInputRef}
         type="file"

@@ -30,7 +30,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   const returnText = returnWindowText(order);
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-10 pb-32">
+    <div className="max-w-lg md:max-w-2xl mx-auto px-4 py-10 pb-32 md:pb-16">
       <div className="text-center mb-8">
         <Icon
           className={`h-12 w-12 mx-auto mb-3 ${

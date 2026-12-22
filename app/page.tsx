@@ -36,6 +36,7 @@ type CardKey = 'male' | 'female' | 'male_kids' | 'female_kids';
 
 interface CategoryCard {
   key: CardKey;
+  order: string;
   label: string;
   href: string;
   fallback: string;
@@ -43,12 +44,12 @@ interface CategoryCard {
 
 // Left column: male then male kids. Right column (offset down): female then female kids.
 const LEFT: CategoryCard[] = [
-  { key: 'male', label: 'Browse Male Styles', href: '/styles?gender=male', fallback: 'from-[#8A3A2C] to-[#3D1712]' },
-  { key: 'male_kids', label: 'Browse Male Kids Styles', href: '/styles?gender=kid&kid=male', fallback: 'from-[#2E4B5E] to-[#152530]' },
+  { key: 'male', order: 'md:order-1', label: 'Browse Male Styles', href: '/styles?gender=male', fallback: 'from-[#8A3A2C] to-[#3D1712]' },
+  { key: 'male_kids', order: 'md:order-3', label: 'Browse Male Kids Styles', href: '/styles?gender=kid&kid=male', fallback: 'from-[#2E4B5E] to-[#152530]' },
 ];
 const RIGHT: CategoryCard[] = [
-  { key: 'female', label: 'Browse Female Styles', href: '/styles?gender=female', fallback: 'from-[#7A3B5E] to-[#3E1F33]' },
-  { key: 'female_kids', label: 'Browse Female Kids Styles', href: '/styles?gender=kid&kid=female', fallback: 'from-[#5E3A7A] to-[#2A1740]' },
+  { key: 'female', order: 'md:order-2', label: 'Browse Female Styles', href: '/styles?gender=female', fallback: 'from-[#7A3B5E] to-[#3E1F33]' },
+  { key: 'female_kids', order: 'md:order-4', label: 'Browse Female Kids Styles', href: '/styles?gender=kid&kid=female', fallback: 'from-[#5E3A7A] to-[#2A1740]' },
 ];
 
 const STEPS = [
@@ -118,32 +119,32 @@ export default async function HomePage() {
           }}
         />
 
-        <div className="relative max-w-xl mx-auto px-4 pt-8 pb-5 text-center">
-          <p className="flex items-center justify-center gap-2.5 whitespace-nowrap text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#9A7430]">
+        <div className="relative max-w-xl md:max-w-3xl mx-auto px-4 pt-8 md:pt-16 pb-5 md:pb-8 text-center">
+          <p className="flex items-center justify-center gap-2.5 whitespace-nowrap text-[10px] sm:text-[11px] md:text-xs uppercase tracking-[0.2em] md:tracking-[0.3em] text-[#9A7430]">
             <span className="h-px w-6 bg-[#D4AF6A]" />
             Bespoke · Bulk · Ready-to-wear
             <span className="h-px w-6 bg-[#D4AF6A]" />
           </p>
-          <h1 className="mt-4 font-serif text-[2.1rem] md:text-5xl font-semibold leading-[1.08] text-[hsl(var(--ink))]">
+          <h1 className="mt-4 font-serif text-[2.1rem] md:text-6xl lg:text-7xl font-semibold leading-[1.08] text-[hsl(var(--ink))]">
             Perfectly fitted.
             <span className="block text-[#B8893A]">From one outfit</span>
             <span className="block text-[#B8893A]">
               to <span className="italic">a hundred.</span>
             </span>
           </h1>
-          <p className="mt-4 whitespace-nowrap text-xs sm:text-sm tracking-tight text-muted-foreground">
+          <p className="mt-4 md:mt-6 whitespace-nowrap text-xs sm:text-sm md:text-base tracking-tight text-muted-foreground">
             Measure with your phone or enter measurements manually.
           </p>
-          <div className="mt-4 grid grid-cols-2 gap-3 max-w-sm mx-auto">
+          <div className="mt-4 md:mt-6 grid grid-cols-2 gap-3 max-w-sm md:max-w-md mx-auto">
             <Link
               href="/measure"
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold py-3 text-sm hover:opacity-90 transition-opacity"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold py-3 md:py-3.5 text-sm md:text-base hover:opacity-90 transition-opacity"
             >
               <Camera className="h-4 w-4" /> Use my phone
             </Link>
             <Link
               href="/measurements/manual"
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-[hsl(var(--ink))]/25 bg-white font-semibold py-3 text-sm hover:border-[#B8893A] hover:text-[#B8893A] transition-colors"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-[hsl(var(--ink))]/25 bg-white font-semibold py-3 md:py-3.5 text-sm md:text-base hover:border-[#B8893A] hover:text-[#B8893A] transition-colors"
             >
               <Ruler className="h-4 w-4" /> Enter manually
             </Link>
@@ -151,28 +152,28 @@ export default async function HomePage() {
         </div>
 
         {/* The range at a glance */}
-        <div className="relative px-4 pb-7 pt-1">
+        <div className="relative px-4 pb-7 md:pb-14 pt-1 md:pt-4">
           <GarmentIcons />
         </div>
         <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF6A]/70 to-transparent" />
       </section>
 
       {/* Choose a style — four tall cards in two staggered columns */}
-      <section className="max-w-xl mx-auto px-4 pt-9 pb-8">
+      <section className="max-w-xl md:max-w-5xl mx-auto px-4 pt-9 md:pt-16 pb-8 md:pb-14">
         <div className="mb-6 text-center">
           <p className="text-[11px] uppercase tracking-[0.28em] text-[#9A7430]">The collection</p>
-          <h2 className="mt-1 font-serif text-2xl md:text-3xl font-semibold">Choose Style</h2>
+          <h2 className="mt-1 font-serif text-2xl md:text-4xl font-semibold">Choose Style</h2>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
+          <div className="flex flex-col gap-3 md:contents">
             {LEFT.map((c, i) => (
-              <CategoryTile key={c.key} label={c.label} href={c.href} fallback={c.fallback} image={covers[c.key]} tall={i === 1} />
+              <CategoryTile key={c.key} label={c.label} href={c.href} fallback={c.fallback} image={covers[c.key]} tall={i === 1} className={c.order} />
             ))}
           </div>
-          <div className="flex flex-col gap-3 mt-10">
+          <div className="flex flex-col gap-3 mt-10 md:contents">
             {RIGHT.map((c, i) => (
-              <CategoryTile key={c.key} label={c.label} href={c.href} fallback={c.fallback} image={covers[c.key]} tall={i === 0} />
+              <CategoryTile key={c.key} label={c.label} href={c.href} fallback={c.fallback} image={covers[c.key]} tall={i === 0} className={c.order} />
             ))}
           </div>
         </div>
@@ -187,7 +188,7 @@ export default async function HomePage() {
                 <Link
                   key={t.label}
                   href={t.href}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[hsl(var(--ink))]/15 bg-white px-3.5 py-1.5 text-[13px] font-medium text-[hsl(var(--ink))] transition-colors hover:border-[#B8893A] hover:text-[#B8893A]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[hsl(var(--ink))]/15 bg-white px-3.5 md:px-4 py-1.5 md:py-2 text-[13px] md:text-sm font-medium text-[hsl(var(--ink))] transition-colors hover:border-[#B8893A] hover:text-[#B8893A]"
                 >
                   <Icon size={16} weight="duotone" className="text-[#B8893A]" />
                   {t.label}
@@ -197,7 +198,7 @@ export default async function HomePage() {
           </div>
         </div>
 
-        <div className="mt-6 rounded-xl border border-border overflow-hidden flex">
+        <div className="mt-6 md:mt-10 rounded-xl border border-border overflow-hidden flex md:max-w-2xl md:mx-auto">
           <div className="flex-1 p-4">
             <p className="font-serif text-lg font-semibold">Upload Your Style</p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -216,7 +217,7 @@ export default async function HomePage() {
 
       {/* Latest styles */}
       {latest.length > 0 && (
-        <section className="max-w-4xl mx-auto px-4 py-8 border-t border-border">
+        <section className="max-w-5xl mx-auto px-4 py-8 md:py-14 border-t border-border">
           <div className="flex items-end justify-between mb-5">
             <h2 className="font-serif text-xl md:text-2xl font-semibold">Latest styles</h2>
             <Link href="/styles" className="text-sm font-semibold text-[hsl(var(--verified))] hover:underline">
@@ -234,7 +235,7 @@ export default async function HomePage() {
       )}
 
       {/* How it works */}
-      <section id="how-it-works" className="max-w-4xl mx-auto px-4 py-10 border-t border-border scroll-mt-20">
+      <section id="how-it-works" className="max-w-5xl mx-auto px-4 py-10 md:py-16 border-t border-border scroll-mt-20">
         <h2 className="font-serif text-xl md:text-2xl font-semibold text-center mb-8">How it works</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {STEPS.map((step, i) => (

@@ -96,7 +96,7 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
 
       {/* Horizontal gender filter */}
       <div className="border-b border-border overflow-x-auto">
-        <div className="flex gap-2 px-4 py-3 max-w-5xl mx-auto">
+        <div className="flex gap-2 px-4 py-3 max-w-6xl mx-auto">
           {GENDER_CHIPS.map((chip) => (
             <Link
               key={chip.value}
@@ -115,7 +115,7 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
 
       {gender === 'kid' && (
         <div className="border-b border-border overflow-x-auto">
-          <div className="flex gap-2 px-4 py-2 max-w-5xl mx-auto">
+          <div className="flex gap-2 px-4 py-2 max-w-6xl mx-auto">
             {[
               { value: '', label: 'All kids' },
               { value: 'male', label: 'Boys' },
@@ -139,7 +139,7 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
 
       {/* Category tabs */}
       <div className="border-b border-border overflow-x-auto">
-        <div className="flex gap-5 px-4 py-3 whitespace-nowrap max-w-5xl mx-auto">
+        <div className="flex gap-5 px-4 py-3 whitespace-nowrap max-w-6xl mx-auto">
           {CATEGORY_TABS.map((tab) => (
             <Link
               key={tab.value}
@@ -157,7 +157,7 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
       </div>
 
       {/* Search + sort */}
-      <div className="max-w-5xl mx-auto px-4 py-4 flex flex-wrap gap-3 border-b border-border">
+      <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap gap-3 border-b border-border">
         <form action="/styles" method="get" className="flex flex-1 flex-wrap gap-3">
           {measurementId && <input type="hidden" name="measurementId" value={measurementId} />}
           {gender !== 'all' && <input type="hidden" name="gender" value={gender} />}
@@ -184,7 +184,7 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
         </form>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 py-6 pb-16">
+      <div className="max-w-6xl mx-auto px-4 py-6 pb-16">
         {BULK_CATEGORIES[category as Style['category']] && (
           <Link
             href={`/request-style?service=${BULK_CATEGORIES[category as Style['category']]!.service}`}
@@ -204,7 +204,7 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-6">
             {styles.map((style) => (
               <StyleCard key={style.id} style={style} href={cardHref(style.id)} />
             ))}

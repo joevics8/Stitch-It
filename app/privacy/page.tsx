@@ -9,7 +9,7 @@ const EFFECTIVE_DATE = 'December 2026';
 
 export default function PrivacyPage() {
   return (
-    <div className="max-w-2xl mx-auto px-4 py-16 pb-32">
+    <div className="max-w-2xl mx-auto px-4 py-16 pb-32 md:pb-16">
       <p className="font-mono text-xs uppercase tracking-[0.14em] text-[hsl(var(--verified))] mb-2">Legal</p>
       <h1 className="font-serif text-3xl font-semibold mb-2">Privacy Policy</h1>
       <p className="text-xs text-muted-foreground mb-8">Effective {EFFECTIVE_DATE}</p>

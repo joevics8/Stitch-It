@@ -205,7 +205,7 @@ export function CheckoutForm() {
   }
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-10 pb-32">
+    <div className="max-w-lg md:max-w-2xl lg:max-w-5xl mx-auto px-4 py-10 pb-32 md:pb-16">
       <Script
         src="https://js.paystack.co/v1/inline.js"
         onLoad={() => setScriptReady(true)}
@@ -225,6 +225,8 @@ export function CheckoutForm() {
         </div>
       )}
 
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10 lg:items-start">
+      <div>
       {[
         {
           title: 'Tailored for you',
@@ -364,6 +366,9 @@ export function CheckoutForm() {
         )}
       </div>
 
+      </div>
+
+      <div className="lg:sticky lg:top-24">
       <div className="mb-6">
         <p className="text-sm font-semibold mb-2">Coupon code</p>
         <div className="flex gap-2">
@@ -421,6 +426,8 @@ export function CheckoutForm() {
         {busy && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
         {busy ? 'Processing…' : 'Place Order'}
       </Button>
+      </div>
+      </div>
     </div>
   );
 }

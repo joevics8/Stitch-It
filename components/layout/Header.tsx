@@ -22,6 +22,9 @@ export function Header() {
             <Link href="/shop" className="hover:text-[hsl(var(--verified))] transition-colors">
               Shop
             </Link>
+            <Link href="/request-style" className="hover:text-[hsl(var(--verified))] transition-colors">
+              Upload Your Style
+            </Link>
             <Link href="/profile" className="hover:text-[hsl(var(--verified))] transition-colors">
               Profile
             </Link>

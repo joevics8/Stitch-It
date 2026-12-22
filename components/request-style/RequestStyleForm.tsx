@@ -150,7 +150,7 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
   }
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-10 pb-32">
+    <div className="max-w-lg md:max-w-2xl mx-auto px-4 py-10 pb-32 md:pb-16">
       <p className="text-xs uppercase tracking-[0.14em] font-mono text-[hsl(var(--verified))] mb-2">
         Stitch-It
       </p>

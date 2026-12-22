@@ -71,7 +71,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
       </div>
 
       <div className="border-b border-border overflow-x-auto">
-        <div className="flex gap-5 px-4 py-3 whitespace-nowrap max-w-5xl mx-auto">
+        <div className="flex gap-5 px-4 py-3 whitespace-nowrap max-w-6xl mx-auto">
           {PRODUCT_CATEGORY_TABS.map((tab) => (
             <Link
               key={tab.value}
@@ -88,7 +88,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 py-4 flex flex-wrap gap-3 border-b border-border">
+      <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap gap-3 border-b border-border">
         <form action="/shop" method="get" className="contents">
           <input type="hidden" name="category" value={activeTab} />
           <select
@@ -128,7 +128,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
         </form>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 py-6 pb-16">
+      <div className="max-w-6xl mx-auto px-4 py-6 pb-16">
         {products.length === 0 ? (
           <div className="rounded-sm border border-dashed border-border p-10 text-center">
             <p className="text-sm text-muted-foreground">
@@ -136,7 +136,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

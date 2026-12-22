@@ -24,10 +24,12 @@ export default async function StyleDetailsPage({ params }: { params: { id: strin
 
 
   return (
-    <div className="max-w-lg mx-auto pb-16">
-      <ImageGallery images={style.images} alt={style.name} aspect="aspect-[3/4]" shareable />
+    <div className="max-w-lg md:max-w-5xl mx-auto pb-16 md:grid md:grid-cols-2 md:gap-10 md:px-6 md:py-8 md:items-start">
+      <div className="md:sticky md:top-24 md:overflow-hidden md:rounded-sm">
+        <ImageGallery images={style.images} alt={style.name} aspect="aspect-[3/4]" shareable />
+      </div>
 
-      <div className="px-4 py-5">
+      <div className="px-4 py-5 md:p-0">
         <h1 className="font-serif text-xl font-semibold mb-2">{style.name}</h1>
         <div className="flex items-baseline gap-2 mb-5">
           {style.compare_at_price && style.compare_at_price > style.price && (

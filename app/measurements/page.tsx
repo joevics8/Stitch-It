@@ -29,7 +29,7 @@ export default async function MeasurementsPage() {
   const items = (profiles ?? []) as MeasurementProfile[];
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-10 pb-32">
+    <div className="max-w-lg md:max-w-2xl mx-auto px-4 py-10 pb-32 md:pb-16">
       <h1 className="font-serif text-3xl font-semibold mb-8">Size Measurements</h1>
 
       {items.length === 0 ? (

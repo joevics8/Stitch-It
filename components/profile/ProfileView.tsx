@@ -28,7 +28,7 @@ export function ProfileView({ user }: { user: User }) {
   const fullName = (user.user_metadata?.full_name as string) || user.email || 'Your account';
 
   return (
-    <div className="max-w-md mx-auto px-4 py-10 pb-32">
+    <div className="max-w-md md:max-w-xl mx-auto px-4 py-10 pb-32 md:pb-16">
       <div className="flex flex-col items-center text-center mb-8">
         <div className="h-16 w-16 rounded-full bg-[hsl(var(--verified))]/10 flex items-center justify-center mb-3">
           <UserIcon className="h-7 w-7 text-[hsl(var(--verified))]" />

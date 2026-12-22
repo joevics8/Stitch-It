@@ -28,7 +28,7 @@ export default async function OrdersPage() {
   const orders = (data ?? []) as Order[];
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-10 pb-32">
+    <div className="max-w-lg md:max-w-2xl mx-auto px-4 py-10 pb-32 md:pb-16">
       <h1 className="font-serif text-2xl font-semibold mb-6">Order History</h1>
 
       {orders.length === 0 ? (

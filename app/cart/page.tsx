@@ -27,7 +27,7 @@ export default async function CartPage() {
   const subtotal = items.reduce((sum, item) => sum + (lineItemInfo(item)?.price ?? 0) * item.quantity, 0);
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-10 pb-32">
+    <div className="max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto px-4 py-10 pb-32 md:pb-16">
       <h1 className="font-serif text-2xl font-semibold mb-6">Your Bag</h1>
 
       {items.length === 0 ? (
@@ -39,14 +39,15 @@ export default async function CartPage() {
           </Link>
         </div>
       ) : (
-        <>
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10 lg:items-start">
           <div>
             {items.map((item) => (
               <CartItemRow key={item.id} item={item} />
             ))}
           </div>
 
-          <div className="flex items-center justify-between py-4 text-sm">
+          <div className="lg:sticky lg:top-24 lg:rounded-sm lg:border lg:border-border lg:p-5">
+          <div className="flex items-center justify-between py-4 text-sm lg:pt-0">
             <span className="text-muted-foreground">Subtotal</span>
             <span className="font-semibold">{formatNaira(subtotal)}</span>
           </div>
@@ -61,7 +62,8 @@ export default async function CartPage() {
           >
             Proceed to Checkout
           </Link>
-        </>
+          </div>
+        </div>
       )}
     </div>
   );

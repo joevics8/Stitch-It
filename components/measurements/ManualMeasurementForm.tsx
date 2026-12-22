@@ -130,7 +130,7 @@ export function ManualMeasurementForm() {
   };
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-8 pb-32">
+    <div className="max-w-lg md:max-w-2xl mx-auto px-4 py-8 pb-32 md:pb-16">
       <Link href="/measurements" className="inline-flex items-center gap-1 text-sm text-muted-foreground mb-4 hover:text-foreground">
         <ChevronLeft className="h-4 w-4" /> Back
       </Link>
