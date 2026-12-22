@@ -9,6 +9,12 @@ export interface Product {
   images: string[];
   rating: number;
   rating_count: number;
+  brief: string | null;
+  sizes: string[];
+  colors: string[];
+  delivery_cost: number;
+  delivery_timeline: string | null;
+  cancellation_policy: string | null;
   is_new: boolean;
   is_active: boolean;
   created_at: string;
@@ -36,3 +42,15 @@ export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'price_asc', label: 'Price: Low to High' },
   { value: 'price_desc', label: 'Price: High to Low' },
 ];
+
+export interface ProductReview {
+  id: string;
+  product_id: string;
+  user_id: string;
+  author_name: string;
+  rating: number;
+  title: string | null;
+  body: string | null;
+  verified_purchase: boolean;
+  created_at: string;
+}

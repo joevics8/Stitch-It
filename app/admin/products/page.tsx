@@ -27,8 +27,8 @@ export default async function AdminProductsPage() {
       {products.length === 0 ? (
         <p className="text-sm text-muted-foreground">No products yet. Add your first one.</p>
       ) : (
-        <div className="rounded-sm border border-border overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="rounded-sm border border-border overflow-x-auto">
+          <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Name</th>

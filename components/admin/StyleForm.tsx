@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, X } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
-import { errorText, parseMoney, uploadPublicImages } from '@/lib/admin-form';
+import { errorText, parseMoney, uploadImageItems, type ImageItem } from '@/lib/admin-form';
+import { ImagePicker } from '@/components/admin/ImagePicker';
 import { FormMessage } from '@/components/admin/FormMessage';
 import { CATEGORY_LABELS, type Style } from '@/lib/styles';
 
@@ -37,8 +38,9 @@ export function StyleForm({ style }: Props) {
   const [deliveryCost, setDeliveryCost] = useState(style?.delivery_cost?.toString() ?? '2000');
   const [isNew, setIsNew] = useState(style?.is_new ?? true);
   const [isActive, setIsActive] = useState(style?.is_active ?? true);
-  const [existingImages, setExistingImages] = useState<string[]>(style?.images ?? []);
-  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [images, setImages] = useState<ImageItem[]>(
+    (style?.images ?? []).map((url, i) => ({ id: `e${i}`, url }))
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,7 +63,7 @@ export function StyleForm({ style }: Props) {
       } = await supabase.auth.getUser();
       if (!user) throw new Error('Not signed in.');
 
-      const uploadedUrls = await uploadPublicImages(supabase, 'styles', user.id, newFiles);
+      const finalImages = await uploadImageItems(supabase, 'styles', user.id, images);
 
       const payload = {
         name: name.trim(),
@@ -81,7 +83,7 @@ export function StyleForm({ style }: Props) {
         delivery_cost: deliveryNum,
         is_new: isNew,
         is_active: isActive,
-        images: [...existingImages, ...uploadedUrls],
+        images: finalImages,
       };
 
       const result = isEdit
@@ -102,47 +104,7 @@ export function StyleForm({ style }: Props) {
   return (
     <form onSubmit={handleSubmit} noValidate className="max-w-xl space-y-5">
 
-      <div>
-        <Label className="text-sm font-semibold">Images</Label>
-        <div className="flex flex-wrap gap-3 mt-2">
-          {existingImages.map((url) => (
-            <div key={url} className="relative h-20 w-16 rounded-sm overflow-hidden bg-muted">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="" className="w-full h-full object-cover" />
-              <button
-                type="button"
-                onClick={() => setExistingImages((prev) => prev.filter((u) => u !== url))}
-                className="absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
-          {newFiles.map((file, i) => (
-            <div key={i} className="relative h-20 w-16 rounded-sm overflow-hidden bg-muted">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
-              <button
-                type="button"
-                onClick={() => setNewFiles((prev) => prev.filter((_, idx) => idx !== i))}
-                className="absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
-          <label className="h-20 w-16 rounded-sm border border-dashed border-border flex items-center justify-center text-xs text-muted-foreground cursor-pointer hover:border-[hsl(var(--verified))]">
-            + Add
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(e) => setNewFiles((prev) => [...prev, ...Array.from(e.target.files ?? [])])}
-            />
-          </label>
-        </div>
-      </div>
+      <ImagePicker items={images} onChange={setImages} />
 
       <div>
         <Label htmlFor="name" className="text-sm font-semibold">Name</Label>
@@ -253,7 +215,7 @@ export function StyleForm({ style }: Props) {
       <FormMessage error={error} />
       <Button type="submit" disabled={busy} className="w-full sm:w-auto">
         {busy && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-        {busy ? (newFiles.length ? 'Uploading & saving…' : 'Saving…') : isEdit ? 'Save Changes' : 'Add Style'}
+        {busy ? (images.some((i) => i.file) ? 'Uploading & saving…' : 'Saving…') : isEdit ? 'Save Changes' : 'Add Style'}
       </Button>
     </form>
   );

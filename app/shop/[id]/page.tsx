@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { BadgeCheck, ChevronDown, Star } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { AddToBag } from '@/components/cart/AddToBag';
+import { ProductCard } from '@/components/products/ProductCard';
+import { ImageGallery } from '@/components/products/ImageGallery';
+import { ReviewForm } from '@/components/products/ReviewForm';
 import { StarRating } from '@/components/products/StarRating';
 import { formatNaira } from '@/lib/styles';
-import { type Product } from '@/lib/products';
+import type { Product, ProductReview } from '@/lib/products';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,25 +23,55 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   return { title: product?.name ?? 'Product Details' };
 }
 
+function Section({ title, children, open = false }: { title: string; children: React.ReactNode; open?: boolean }) {
+  return (
+    <details open={open} className="group border-b border-border">
+      <summary className="flex cursor-pointer list-none items-center justify-between py-3.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="pb-4 text-sm leading-relaxed text-muted-foreground">{children}</div>
+    </details>
+  );
+}
+
 export default async function ProductDetailsPage({ params }: { params: { id: string } }) {
   const product = await getProduct(params.id);
-  if (!product) notFound();
+  if (!product || !product.is_active) notFound();
 
-  const image = product.images[0];
+  const supabase = createClient();
+  const [{ data: reviewRows }, { data: sameCategory }, { data: others }] = await Promise.all([
+    supabase
+      .from('product_reviews')
+      .select('*')
+      .eq('product_id', product.id)
+      .order('created_at', { ascending: false })
+      .limit(20),
+    supabase
+      .from('products')
+      .select('*')
+      .eq('is_active', true)
+      .eq('category', product.category)
+      .neq('id', product.id)
+      .order('created_at', { ascending: false })
+      .limit(8),
+    supabase
+      .from('products')
+      .select('*')
+      .eq('is_active', true)
+      .neq('category', product.category)
+      .order('created_at', { ascending: false })
+      .limit(8),
+  ]);
+  const reviews = (reviewRows ?? []) as ProductReview[];
+  const recommended = [...((sameCategory ?? []) as Product[]), ...((others ?? []) as Product[])].slice(0, 8);
+
   const hasDiscount = product.compare_at_price && product.compare_at_price > product.price;
+  const discountPct = hasDiscount ? Math.round((1 - product.price / product.compare_at_price!) * 100) : 0;
 
   return (
     <div className="max-w-lg mx-auto pb-16">
-      <div className="aspect-square bg-muted">
-        {image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt={product.name} className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">
-            No image yet
-          </div>
-        )}
-      </div>
+      <ImageGallery images={product.images} alt={product.name} discountPct={discountPct} shareable />
 
       <div className="px-4 py-5">
         <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">{product.category}</p>
@@ -46,24 +80,102 @@ export default async function ProductDetailsPage({ params }: { params: { id: str
           <StarRating rating={product.rating} count={product.rating_count} />
         </div>
         <div className="flex items-baseline gap-2 mb-5">
+          <span className="text-2xl font-semibold text-[hsl(var(--verified))]">{formatNaira(product.price)}</span>
           {hasDiscount && (
-            <span className="text-sm text-muted-foreground line-through">
-              {formatNaira(product.compare_at_price!)}
-            </span>
+            <span className="text-sm text-muted-foreground line-through">{formatNaira(product.compare_at_price!)}</span>
           )}
-          <span className="text-xl font-semibold text-[hsl(var(--verified))]">
-            {formatNaira(product.price)}
-          </span>
         </div>
 
-        {product.description && (
-          <>
-            <p className="text-sm font-semibold border-t border-border pt-4 mb-2">Description</p>
-            <p className="text-sm text-muted-foreground leading-relaxed mb-6">{product.description}</p>
-          </>
-        )}
+        <AddToBag productId={product.id} showColor={false} sizes={product.sizes} colors={product.colors} payLabel="Pay Now" />
 
-        <AddToBag productId={product.id} showColor={false} />
+        <div className="mt-6 border-t border-border">
+          {product.description && (
+            <Section title="Product Description" open>
+              <p className="whitespace-pre-line">{product.description}</p>
+            </Section>
+          )}
+          {product.sizes.length > 0 && (
+            <Section title="Size">
+              <p>Available sizes: {product.sizes.join(', ')}.</p>
+            </Section>
+          )}
+          {product.brief && (
+            <Section title="Brief">
+              <p className="whitespace-pre-line">{product.brief}</p>
+            </Section>
+          )}
+          <Section title="Delivery Cost">
+            <p>
+              {product.delivery_cost > 0 ? `${formatNaira(product.delivery_cost)} delivery.` : 'Delivery cost is shown at checkout.'}
+              {product.delivery_timeline ? ` Expected delivery: ${product.delivery_timeline}.` : ''}
+            </p>
+          </Section>
+          {product.cancellation_policy && (
+            <Section title="Order Cancellation">
+              <p className="whitespace-pre-line">{product.cancellation_policy}</p>
+            </Section>
+          )}
+        </div>
+
+        {/* Ratings & reviews */}
+        <section className="mt-8">
+          <h2 className="font-serif text-lg font-semibold">Product Rating &amp; Reviews</h2>
+          {product.rating_count > 0 ? (
+            <p className="mt-1 flex items-center gap-2 text-sm">
+              <span className="rounded-sm bg-[#E0A82E]/15 px-2 py-0.5 font-semibold text-[#8a6310]">
+                {Number(product.rating).toFixed(1)}/5
+              </span>
+              <span className="text-muted-foreground">({product.rating_count} rating{product.rating_count === 1 ? '' : 's'})</span>
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">No reviews yet — be the first.</p>
+          )}
+
+          <div className="mt-4 divide-y divide-border">
+            {reviews.map((r) => (
+              <article key={r.id} className="py-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex gap-0.5">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star key={n} className={`h-4 w-4 ${n <= r.rating ? 'fill-[#E0A82E] text-[#E0A82E]' : 'text-muted-foreground/30'}`} />
+                    ))}
+                  </div>
+                  <time className="text-xs text-muted-foreground">
+                    {new Date(r.created_at).toLocaleDateString('en-GB')}
+                  </time>
+                </div>
+                {r.title && <p className="mt-2 text-sm font-semibold">{r.title}</p>}
+                {r.body && <p className="mt-1 text-sm text-muted-foreground">{r.body}</p>}
+                <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+                  <span>by {r.author_name}</span>
+                  {r.verified_purchase && (
+                    <span className="flex items-center gap-1 font-medium text-[hsl(var(--verified))]">
+                      <BadgeCheck className="h-4 w-4" /> Verified Purchase
+                    </span>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-4">
+            <ReviewForm productId={product.id} />
+          </div>
+        </section>
+
+        {/* Recommended */}
+        {recommended.length > 0 && (
+          <section className="mt-10">
+            <h2 className="font-serif text-lg font-semibold mb-3">Recommended for you</h2>
+            <div className="-mx-4 flex gap-3 overflow-x-auto px-4 hide-scrollbar snap-x">
+              {recommended.map((p) => (
+                <div key={p.id} className="w-40 shrink-0 snap-start">
+                  <ProductCard product={p} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { AddToBag } from '@/components/cart/AddToBag';
+import { ImageGallery } from '@/components/products/ImageGallery';
 import { formatNaira, type Style } from '@/lib/styles';
 
 export const dynamic = 'force-dynamic';
@@ -21,20 +22,10 @@ export default async function StyleDetailsPage({ params }: { params: { id: strin
   const style = await getStyle(params.id);
   if (!style) notFound();
 
-  const image = style.images[0];
 
   return (
     <div className="max-w-lg mx-auto pb-16">
-      <div className="aspect-[3/4] bg-muted">
-        {image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt={style.name} className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">
-            No image yet
-          </div>
-        )}
-      </div>
+      <ImageGallery images={style.images} alt={style.name} aspect="aspect-[3/4]" shareable />
 
       <div className="px-4 py-5">
         <h1 className="font-serif text-xl font-semibold mb-2">{style.name}</h1>

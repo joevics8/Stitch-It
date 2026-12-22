@@ -2,17 +2,23 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, X } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
-import { errorText, parseMoney, uploadPublicImages } from '@/lib/admin-form';
+import { errorText, parseMoney, uploadImageItems, type ImageItem } from '@/lib/admin-form';
+import { ImagePicker } from '@/components/admin/ImagePicker';
 import { FormMessage } from '@/components/admin/FormMessage';
 import { PRODUCT_CATEGORIES, type Product } from '@/lib/products';
 
 interface Props {
   product?: Product;
+}
+
+/** "S, M, L" or one per line → ["S","M","L"], without blanks or duplicates. */
+function splitList(input: string): string[] {
+  return Array.from(new Set(input.split(/[,\n]/).map((v) => v.trim()).filter(Boolean)));
 }
 
 export function ProductForm({ product }: Props) {
@@ -25,12 +31,17 @@ export function ProductForm({ product }: Props) {
   const [price, setPrice] = useState(product?.price?.toString() ?? '');
   const [compareAtPrice, setCompareAtPrice] = useState(product?.compare_at_price?.toString() ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
-  const [rating, setRating] = useState(product?.rating?.toString() ?? '0');
-  const [ratingCount, setRatingCount] = useState(product?.rating_count?.toString() ?? '0');
+  const [brief, setBrief] = useState(product?.brief ?? '');
+  const [sizes, setSizes] = useState((product?.sizes ?? []).join(', '));
+  const [colors, setColors] = useState((product?.colors ?? []).join(', '));
+  const [deliveryCost, setDeliveryCost] = useState(product?.delivery_cost ? String(product.delivery_cost) : '');
+  const [deliveryTimeline, setDeliveryTimeline] = useState(product?.delivery_timeline ?? '');
+  const [cancellationPolicy, setCancellationPolicy] = useState(product?.cancellation_policy ?? '');
   const [isNew, setIsNew] = useState(product?.is_new ?? true);
   const [isActive, setIsActive] = useState(product?.is_active ?? true);
-  const [existingImages, setExistingImages] = useState<string[]>(product?.images ?? []);
-  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [images, setImages] = useState<ImageItem[]>(
+    (product?.images ?? []).map((url, i) => ({ id: `e${i}`, url }))
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,13 +49,11 @@ export function ProductForm({ product }: Props) {
     e.preventDefault();
     const priceNum = parseMoney(price);
     const compareNum = compareAtPrice.trim() ? parseMoney(compareAtPrice) : null;
-    const ratingNum = Number(rating);
+    const deliveryNum = deliveryCost.trim() ? parseMoney(deliveryCost) : 0;
     if (!name.trim()) return setError('Please enter the product name.');
     if (priceNum === null || priceNum <= 0) return setError('Please enter a valid price, e.g. 15000.');
     if (compareAtPrice.trim() && compareNum === null) return setError('The compare-at price is not a valid number.');
-    if (rating.trim() && (!Number.isFinite(ratingNum) || ratingNum < 0 || ratingNum > 5)) {
-      return setError('Rating must be between 0 and 5.');
-    }
+    if (deliveryNum === null) return setError('The delivery cost is not a valid number.');
     setBusy(true);
     setError(null);
 
@@ -55,7 +64,7 @@ export function ProductForm({ product }: Props) {
       } = await supabase.auth.getUser();
       if (!user) throw new Error('Not signed in.');
 
-      const uploadedUrls = await uploadPublicImages(supabase, 'products', user.id, newFiles);
+      const finalImages = await uploadImageItems(supabase, 'products', user.id, images);
 
       const payload = {
         name: name.trim(),
@@ -64,11 +73,15 @@ export function ProductForm({ product }: Props) {
         price: priceNum,
         compare_at_price: compareNum,
         description: description.trim() || null,
-        rating: rating.trim() ? ratingNum : 0,
-        rating_count: Math.max(0, Math.floor(Number(ratingCount) || 0)),
+        brief: brief.trim() || null,
+        sizes: splitList(sizes),
+        colors: splitList(colors),
+        delivery_cost: deliveryNum,
+        delivery_timeline: deliveryTimeline.trim() || null,
+        cancellation_policy: cancellationPolicy.trim() || null,
         is_new: isNew,
         is_active: isActive,
-        images: [...existingImages, ...uploadedUrls],
+        images: finalImages,
       };
 
       const result = isEdit
@@ -89,47 +102,7 @@ export function ProductForm({ product }: Props) {
   return (
     <form onSubmit={handleSubmit} noValidate className="max-w-xl space-y-5">
 
-      <div>
-        <Label className="text-sm font-semibold">Images</Label>
-        <div className="flex flex-wrap gap-3 mt-2">
-          {existingImages.map((url) => (
-            <div key={url} className="relative h-20 w-20 rounded-sm overflow-hidden bg-muted">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="" className="w-full h-full object-cover" />
-              <button
-                type="button"
-                onClick={() => setExistingImages((prev) => prev.filter((u) => u !== url))}
-                className="absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
-          {newFiles.map((file, i) => (
-            <div key={i} className="relative h-20 w-20 rounded-sm overflow-hidden bg-muted">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
-              <button
-                type="button"
-                onClick={() => setNewFiles((prev) => prev.filter((_, idx) => idx !== i))}
-                className="absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
-          <label className="h-20 w-20 rounded-sm border border-dashed border-border flex items-center justify-center text-xs text-muted-foreground cursor-pointer hover:border-[hsl(var(--verified))]">
-            + Add
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(e) => setNewFiles((prev) => [...prev, ...Array.from(e.target.files ?? [])])}
-            />
-          </label>
-        </div>
-      </div>
+      <ImagePicker items={images} onChange={setImages} />
 
       <div>
         <Label htmlFor="name" className="text-sm font-semibold">Name</Label>
@@ -185,16 +158,57 @@ export function ProductForm({ product }: Props) {
         />
       </div>
 
+      <div>
+        <Label htmlFor="brief" className="text-sm font-semibold">Brief</Label>
+        <textarea
+          id="brief"
+          value={brief}
+          onChange={(e) => setBrief(e.target.value)}
+          rows={2}
+          placeholder="Short highlights: material, finish, care…"
+          className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+        />
+      </div>
+
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="rating" className="text-sm font-semibold">Rating (0–5)</Label>
-          <Input id="rating" type="number" step="0.1" min="0" max="5" value={rating} onChange={(e) => setRating(e.target.value)} className="mt-1.5" />
+          <Label htmlFor="sizes" className="text-sm font-semibold">Sizes</Label>
+          <Input id="sizes" value={sizes} onChange={(e) => setSizes(e.target.value)} placeholder="S, M, L, XL" className="mt-1.5" />
+          <p className="mt-1 text-xs text-muted-foreground">Comma-separated. Leave empty if not needed.</p>
         </div>
         <div>
-          <Label htmlFor="ratingCount" className="text-sm font-semibold">Rating count</Label>
-          <Input id="ratingCount" type="number" min="0" value={ratingCount} onChange={(e) => setRatingCount(e.target.value)} className="mt-1.5" />
+          <Label htmlFor="colors" className="text-sm font-semibold">Colours</Label>
+          <Input id="colors" value={colors} onChange={(e) => setColors(e.target.value)} placeholder="Black, Gold, Brown" className="mt-1.5" />
+          <p className="mt-1 text-xs text-muted-foreground">Comma-separated.</p>
         </div>
       </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label htmlFor="deliveryCost" className="text-sm font-semibold">Delivery cost (₦)</Label>
+          <Input id="deliveryCost" type="text" inputMode="decimal" value={deliveryCost} onChange={(e) => setDeliveryCost(e.target.value)} placeholder="0" className="mt-1.5" />
+        </div>
+        <div>
+          <Label htmlFor="deliveryTimeline" className="text-sm font-semibold">Delivery timeline</Label>
+          <Input id="deliveryTimeline" value={deliveryTimeline} onChange={(e) => setDeliveryTimeline(e.target.value)} placeholder="3–5 working days" className="mt-1.5" />
+        </div>
+      </div>
+
+      <div>
+        <Label htmlFor="cancellation" className="text-sm font-semibold">Order cancellation policy</Label>
+        <textarea
+          id="cancellation"
+          value={cancellationPolicy}
+          onChange={(e) => setCancellationPolicy(e.target.value)}
+          rows={2}
+          placeholder="e.g. Orders can be cancelled before they are shipped."
+          className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+        />
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        Ratings and review counts come from real customer reviews and update automatically.
+      </p>
 
       <div className="flex items-center gap-6">
         <label className="flex items-center gap-2 text-sm">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Loader2, ShoppingBag, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/client';
@@ -18,11 +18,26 @@ interface Props {
   productId?: string;
   showMeasurements?: boolean;
   showColor?: boolean;
+  /** Product-specific options. When given they replace the generic colour list / add a size picker. */
+  sizes?: string[];
+  colors?: string[];
+  payLabel?: string;
 }
 
-export function AddToBag({ styleId, productId, showMeasurements = false, showColor = true }: Props) {
+export function AddToBag({
+  styleId,
+  productId,
+  showMeasurements = false,
+  showColor = true,
+  sizes = [],
+  colors = [],
+  payLabel = 'Buy Now',
+}: Props) {
   const router = useRouter();
-  const [color, setColor] = useState('Default');
+  const pathname = usePathname();
+  const colorOptions = colors.length > 0 ? colors : showColor ? COLORS : [];
+  const [color, setColor] = useState(colors[0] ?? 'Default');
+  const [size, setSize] = useState('');
   const [measurementProfiles, setMeasurementProfiles] = useState<MeasurementOption[]>([]);
   const [measurementProfileId, setMeasurementProfileId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -40,6 +55,10 @@ export function AddToBag({ styleId, productId, showMeasurements = false, showCol
   }, [showMeasurements]);
 
   const addToBag = async (redirectToBag: boolean) => {
+    if (sizes.length > 0 && !size) {
+      setError('Please choose a size first.');
+      return;
+    }
     setBusy(true);
     setError(null);
     const supabase = createClient();
@@ -48,20 +67,24 @@ export function AddToBag({ styleId, productId, showMeasurements = false, showCol
     } = await supabase.auth.getUser();
 
     if (!user) {
-      router.push('/login?redirect=/cart');
+      setBusy(false);
+      router.push(`/login?redirect=${encodeURIComponent(pathname || '/cart')}`);
       return;
     }
+
+    const note = size ? `Size: ${size}` : null;
 
     const matchColumn = styleId ? 'style_id' : 'product_id';
     const matchValue = styleId ?? productId;
 
-    const { data: existing } = await supabase
+    let lookup = supabase
       .from('cart_items')
       .select('id, quantity')
       .eq('user_id', user.id)
       .eq(matchColumn, matchValue!)
-      .eq('color', color)
-      .maybeSingle();
+      .eq('color', color);
+    lookup = note ? lookup.eq('customization_notes', note) : lookup.is('customization_notes', null);
+    const { data: existing } = await lookup.maybeSingle();
 
     const result = existing
       ? await supabase
@@ -73,6 +96,7 @@ export function AddToBag({ styleId, productId, showMeasurements = false, showCol
           style_id: styleId ?? null,
           product_id: productId ?? null,
           measurement_profile_id: measurementProfileId || null,
+          customization_notes: note,
           color,
           quantity: 1,
         });
@@ -99,15 +123,38 @@ export function AddToBag({ styleId, productId, showMeasurements = false, showCol
         </div>
       )}
 
-      {showColor && (
+      {sizes.length > 0 && (
+        <>
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Choose size</p>
+          <div className="flex flex-wrap gap-2 mb-4">
+            {sizes.map((sz) => (
+              <button
+                key={sz}
+                type="button"
+                onClick={() => setSize(sz)}
+                className={`min-w-[2.75rem] text-xs font-medium px-3 py-1.5 rounded-sm border transition-colors ${
+                  size === sz
+                    ? 'border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))]'
+                    : 'border-border'
+                }`}
+              >
+                {sz}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {colorOptions.length > 0 && (
         <>
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
             Choose color
           </p>
           <div className="flex flex-wrap gap-2 mb-4">
-            {COLORS.map((c) => (
+            {colorOptions.map((c) => (
               <button
                 key={c}
+                type="button"
                 onClick={() => setColor(c)}
                 className={`text-xs font-medium px-3 py-1.5 rounded-sm border transition-colors ${
                   color === c
@@ -154,7 +201,7 @@ export function AddToBag({ styleId, productId, showMeasurements = false, showCol
             Add to Bag
           </Button>
           <Button className="flex-1" disabled={busy} onClick={() => addToBag(true)}>
-            Buy Now
+            {payLabel}
           </Button>
         </div>
       )}

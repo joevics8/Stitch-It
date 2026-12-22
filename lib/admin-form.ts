@@ -31,7 +31,7 @@ export function errorText(err: unknown, fallback = 'Something went wrong. Please
 
 /**
  * Uploads images to a public bucket under the admin's own folder and returns their URLs.
- * If the browser can't decode a photo (e.g. HEIC) the original is uploaded instead.
+ * Photos the browser can't decode (e.g. HEIC) are rejected rather than stored broken.
  */
 export async function uploadPublicImages(
   supabase: SupabaseClient,
@@ -45,7 +45,8 @@ export async function uploadPublicImages(
     try {
       toUpload = await compressImageFile(file);
     } catch {
-      if (file.size > 10 * 1024 * 1024) throw new Error(`"${file.name}" is too large (max 10 MB).`);
+      // Storing an undecodable original (e.g. HEIC) would leave a broken image on the storefront.
+      throw new Error(`"${file.name}" can't be read as an image. Please use a JPG, PNG or WebP.`);
     }
     const path = `${userId}/${Date.now()}-${safeFileName(toUpload.name)}`;
     const { error } = await supabase.storage
@@ -55,4 +56,22 @@ export async function uploadPublicImages(
     urls.push(supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl);
   }
   return urls;
+}
+
+/** One image slot in an admin form: either already saved (url) or newly picked (file). */
+export type ImageItem = { id: string; url?: string; file?: File };
+
+/** Uploads the new files in order and returns the final list of URLs, keeping the admin's ordering. */
+export async function uploadImageItems(
+  supabase: SupabaseClient,
+  bucket: 'styles' | 'products',
+  userId: string,
+  items: ImageItem[]
+): Promise<string[]> {
+  const out: string[] = [];
+  for (const item of items) {
+    if (item.url) out.push(item.url);
+    else if (item.file) out.push((await uploadPublicImages(supabase, bucket, userId, [item.file]))[0]);
+  }
+  return out;
 }
