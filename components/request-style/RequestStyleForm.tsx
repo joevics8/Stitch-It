@@ -10,6 +10,8 @@ import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { createClient } from '@/lib/supabase/client';
 import { compressImageFile } from '@/lib/image-compression';
+import { LgaSelect } from '@/components/checkout/LgaSelect';
+import { NIGERIA_STATES } from '@/lib/orders';
 
 export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
   const router = useRouter();
@@ -22,7 +24,8 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
   const [customization, setCustomization] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [phone, setPhone] = useState('');
-  const [deliveryLocation, setDeliveryLocation] = useState('');
+  const [deliveryState, setDeliveryState] = useState('');
+  const [deliveryArea, setDeliveryArea] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -108,7 +111,7 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
         customization: customization.trim() || null,
         quantity: qty,
         phone: phone.trim(),
-        delivery_location: deliveryLocation.trim() || null,
+        delivery_location: [deliveryArea.trim(), deliveryState].filter(Boolean).join(', ') || null,
       });
 
       if (insertError) throw insertError;
@@ -295,13 +298,21 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
           <Label htmlFor="delivery" className="text-sm font-semibold">
             Where would this be delivered?
           </Label>
-          <Input
+          <select
             id="delivery"
-            value={deliveryLocation}
-            onChange={(e) => setDeliveryLocation(e.target.value)}
-            placeholder="State, town/area"
-            className="mt-1.5"
-          />
+            value={deliveryState}
+            onChange={(e) => {
+              setDeliveryState(e.target.value);
+              setDeliveryArea('');
+            }}
+            className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+          >
+            <option value="">Select State</option>
+            {NIGERIA_STATES.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+          <LgaSelect key={deliveryState} state={deliveryState} value={deliveryArea} onChange={setDeliveryArea} />
         </div>
 
         {error && (
