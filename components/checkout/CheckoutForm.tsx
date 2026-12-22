@@ -12,7 +12,7 @@ import { createClient } from '@/lib/supabase/client';
 import { formatNaira, type CartItem } from '@/lib/styles';
 import { lineItemInfo } from '@/lib/cart';
 import { LgaSelect } from '@/components/checkout/LgaSelect';
-import { NIGERIA_STATES, EXPRESS_DELIVERY_FEE } from '@/lib/orders';
+import { orderKind, NIGERIA_STATES, EXPRESS_DELIVERY_FEE } from '@/lib/orders';
 
 declare global {
   interface Window {
@@ -214,7 +214,9 @@ export function CheckoutForm() {
         strategy="afterInteractive"
       />
 
-      <h1 className="font-serif text-2xl font-semibold mb-6">Order Confirmation</h1>
+      <h1 className="font-serif text-2xl font-semibold mb-6">
+        {{ tailored: 'Confirm your outfit', store: 'Confirm your order', mixed: 'Confirm your order' }[orderKind(items)]}
+      </h1>
 
       {error && (
         <div className="mb-5 flex items-start gap-2 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
@@ -223,28 +225,42 @@ export function CheckoutForm() {
         </div>
       )}
 
-      <div className="rounded-sm border border-border p-4 mb-6">
-        <p className="text-sm font-semibold mb-3">
-          {items.length} item{items.length > 1 ? 's' : ''}
-        </p>
-        <div className="space-y-2">
-          {items.map((item) => {
-            const info = lineItemInfo(item);
-            if (!info) return null;
-            return (
-              <div key={item.id} className="flex justify-between text-sm">
-                <span className="text-muted-foreground truncate pr-2">
-                  {info.name} {item.color && `(${item.color})`}
-                  {item.quantity > 1 && ` ×${item.quantity}`}
-                </span>
-                <span className="font-medium shrink-0">
-                  {formatNaira(info.price * item.quantity)}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      {[
+        {
+          title: 'Tailored for you',
+          note: 'Sewn to your measurements. Full refund only if you cancel before production begins.',
+          group: items.filter((i) => i.style_id),
+        },
+        {
+          title: 'From the store',
+          note: 'Ready-made. Can be returned within 24 hours of delivery, in the same condition.',
+          group: items.filter((i) => !i.style_id),
+        },
+      ]
+        .filter((section) => section.group.length > 0)
+        .map((section) => (
+          <div key={section.title} className="rounded-sm border border-border p-4 mb-6">
+            <p className="text-sm font-semibold">{section.title}</p>
+            <p className="text-xs text-muted-foreground mt-1 mb-3">{section.note}</p>
+            <div className="space-y-2">
+              {section.group.map((item) => {
+                const info = lineItemInfo(item);
+                if (!info) return null;
+                const timeline = item.styles?.delivery_timeline ?? item.products?.delivery_timeline;
+                return (
+                  <div key={item.id} className="flex justify-between text-sm">
+                    <span className="text-muted-foreground min-w-0 pr-2">
+                      {info.name} {item.color && item.color !== 'Default' && `(${item.color})`}
+                      {item.quantity > 1 && ` ×${item.quantity}`}
+                      {timeline && <span className="block text-xs">Delivery: {timeline}</span>}
+                    </span>
+                    <span className="font-medium shrink-0">{formatNaira(info.price * item.quantity)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
 
       <Link href="/cart" className="-mt-3 mb-6 inline-block text-xs font-medium text-[hsl(var(--verified))]">
         Edit bag
@@ -343,7 +359,7 @@ export function CheckoutForm() {
         {hasStyle && (
           <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={express} onChange={(e) => setExpress(e.target.checked)} />
-          Express Delivery (1 week) — +{formatNaira(EXPRESS_DELIVERY_FEE)}
+          Express sewing and delivery (1 week) — +{formatNaira(EXPRESS_DELIVERY_FEE)}
         </label>
         )}
       </div>

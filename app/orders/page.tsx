@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { PackageSearch } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { formatNaira } from '@/lib/styles';
-import { type Order } from '@/lib/orders';
+import { ORDER_KIND_LABELS, orderKind, orderStatusLabel, type Order } from '@/lib/orders';
 
 export const metadata: Metadata = { title: 'Order History' };
 export const dynamic = 'force-dynamic';
@@ -55,9 +55,10 @@ export default async function OrdersPage() {
                         : 'bg-muted text-muted-foreground'
                   }`}
                 >
-                  {order.payment_status === 'paid' ? order.status : order.payment_status}
+                  {order.payment_status === 'paid' ? orderStatusLabel(order) : order.payment_status}
                 </span>
               </div>
+              <p className="text-xs font-semibold mb-0.5">{ORDER_KIND_LABELS[orderKind(order.items)]}</p>
               <p className="text-sm text-muted-foreground truncate">
                 {order.items.map((i) => i.name).join(', ')}
               </p>

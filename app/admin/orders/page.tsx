@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { formatNaira } from '@/lib/styles';
-import type { Order } from '@/lib/orders';
+import { ORDER_KIND_LABELS, orderKind, type Order } from '@/lib/orders';
 import { OrderStatusSelect } from '@/components/admin/OrderStatusSelect';
 
 export const dynamic = 'force-dynamic';
@@ -78,6 +78,7 @@ export default async function AdminOrdersPage({
                     </Link>
                   </td>
                   <td className="px-4 py-3 max-w-[200px] truncate text-muted-foreground">
+                    <span className="block text-xs font-semibold text-foreground">{ORDER_KIND_LABELS[orderKind(order.items)]}</span>
                     {order.items.map((i) => i.name).join(', ')}
                   </td>
                   <td className="px-4 py-3 font-medium whitespace-nowrap">{formatNaira(order.total)}</td>

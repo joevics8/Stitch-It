@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { formatNaira } from '@/lib/styles';
-import { returnWindowText, type Order } from '@/lib/orders';
+import { ORDER_KIND_LABELS, orderKind, orderStatusLabel, returnWindowText, type Order } from '@/lib/orders';
 
 export const metadata: Metadata = { title: 'Order Details' };
 export const dynamic = 'force-dynamic';
@@ -48,10 +48,11 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               ? 'Payment failed'
               : 'Payment pending'}
         </h1>
+        <p className="text-sm font-medium">{ORDER_KIND_LABELS[orderKind(order.items)]}</p>
         <p className="text-xs text-muted-foreground font-mono">{order.payment_reference}</p>
         {order.payment_status === 'paid' && (
           <p className="text-sm mt-2">
-            Order status: <span className="font-semibold capitalize">{order.status}</span>
+            Order status: <span className="font-semibold capitalize">{orderStatusLabel(order)}</span>
           </p>
         )}
         {returnText && <p className="text-xs text-muted-foreground mt-1">{returnText}</p>}
@@ -61,8 +62,9 @@ export default async function OrderDetailPage({ params }: { params: { id: string
         {order.items.map((item, i) => (
           <div key={i} className="flex justify-between text-sm">
             <span className="text-muted-foreground">
-              {item.name} {item.color && `(${item.color})`}
+              {item.name} {item.color && item.color !== 'Default' && `(${item.color})`}
               {item.quantity > 1 && ` ×${item.quantity}`}
+              <span className="block text-xs">{item.style_id ? 'Tailored to your measurements' : 'Store item'}</span>
             </span>
             <span className="font-medium">{formatNaira(item.price * item.quantity)}</span>
           </div>

@@ -77,3 +77,24 @@ export function returnWindowText(order: Pick<Order, 'delivered_at' | 'items'>): 
   const open = Date.now() < deadline.getTime();
   return `${text} Accessory returns ${open ? 'close' : 'closed'} ${formatLagosTime(deadline)}.`;
 }
+
+export type OrderKind = 'tailored' | 'store' | 'mixed';
+
+export function orderKind(items: { style_id: string | null }[]): OrderKind {
+  const tailored = items.filter((i) => i.style_id).length;
+  if (tailored === 0) return 'store';
+  return tailored === items.length ? 'tailored' : 'mixed';
+}
+
+export const ORDER_KIND_LABELS: Record<OrderKind, string> = {
+  tailored: 'Tailored outfit',
+  store: 'Store order',
+  mixed: 'Tailored outfit + store items',
+};
+
+/** "Processing" means sewing for an outfit, and packing for a store item. */
+export function orderStatusLabel(order: Pick<Order, 'status' | 'items'>): string {
+  if (order.status !== 'processing') return order.status;
+  const kind = orderKind(order.items);
+  return kind === 'tailored' ? 'being sewn' : kind === 'store' ? 'being packed' : 'being prepared';
+}
