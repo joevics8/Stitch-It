@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'How Stitch-It collects, uses, and protects your data.',
 };
 
-const EFFECTIVE_DATE = 'October 2026';
+const EFFECTIVE_DATE = 'December 2026';
 
 export default function PrivacyPage() {
   return (
@@ -13,12 +13,6 @@ export default function PrivacyPage() {
       <p className="font-mono text-xs uppercase tracking-[0.14em] text-[hsl(var(--verified))] mb-2">Legal</p>
       <h1 className="font-serif text-3xl font-semibold mb-2">Privacy Policy</h1>
       <p className="text-xs text-muted-foreground mb-8">Effective {EFFECTIVE_DATE}</p>
-
-      <div className="mb-8 rounded-sm border border-[hsl(var(--seal))] bg-[hsl(var(--seal))]/10 p-4 text-xs text-[hsl(var(--ink))] leading-relaxed">
-        This policy was drafted to accurately describe how Stitch-It actually works. It is a
-        starting point, not a substitute for review by a lawyer familiar with Nigerian data
-        protection law (the Nigeria Data Protection Act, 2023) before launch.
-      </div>
 
       <div className="space-y-8 text-sm text-muted-foreground leading-relaxed">
         <section>
@@ -63,8 +57,10 @@ export default function PrivacyPage() {
           <p>
             When you take measurement photos, pose detection runs in your own browser before
             anything is uploaded. Your photos, the detected pose data, and your height are then
-            sent to Google&rsquo;s Gemini AI to estimate your measurements. This is used solely to
-            generate your results and is not used by us to train AI models.
+            sent to Google&rsquo;s Gemini AI to help estimate your measurements. We do not save your
+            measurement photos in our database or file storage, and we do not use them to train AI
+            models. Google handles what we send it under its own terms. Reference images you upload
+            with a style request are different: we keep those so we can quote and make your order.
           </p>
         </section>
 
@@ -105,7 +101,16 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-lg font-semibold text-foreground mb-2">8. Children</h2>
+          <h2 className="font-serif text-lg font-semibold text-foreground mb-2">8. Cookies</h2>
+          <p>
+            We use only the cookies needed to keep you signed in. We do not currently use
+            analytics or advertising cookies. If that changes, we will update this policy and ask
+            for your consent.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-serif text-lg font-semibold text-foreground mb-2">9. Children</h2>
           <p>
             Stitch-It accounts are intended for adults. Measurements for children&rsquo;s clothing
             should be entered by a parent or guardian using their own account, not a child&rsquo;s.
@@ -113,7 +118,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-lg font-semibold text-foreground mb-2">9. Security</h2>
+          <h2 className="font-serif text-lg font-semibold text-foreground mb-2">10. Security</h2>
           <p>
             We use industry-standard safeguards, including encrypted connections and database
             access controls, to protect your information. No online service can guarantee absolute
@@ -122,7 +127,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-lg font-semibold text-foreground mb-2">10. Changes to this policy</h2>
+          <h2 className="font-serif text-lg font-semibold text-foreground mb-2">11. Changes to this policy</h2>
           <p>
             We may update this policy from time to time. If we make material changes, we&rsquo;ll
             update the effective date above.
@@ -130,7 +135,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-lg font-semibold text-foreground mb-2">11. Contact us</h2>
+          <h2 className="font-serif text-lg font-semibold text-foreground mb-2">12. Contact us</h2>
           <p>
             Questions about this policy or your data? Reach us at{' '}
             <a href="mailto:hello@stitch-it.app" className="text-[hsl(var(--verified))] font-medium">hello@stitch-it.app</a>.

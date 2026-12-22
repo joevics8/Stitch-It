@@ -144,7 +144,9 @@ export async function POST(req: NextRequest) {
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const deliveryFee = Math.max(...cartItems.map((c) => lineItemInfo(c)?.deliveryCost ?? 0), 0);
-  const expressFee = expressDelivery ? EXPRESS_DELIVERY_FEE : 0;
+  // Express speeds up sewing, so it only applies when the bag has a tailored item.
+  const isExpress = !!expressDelivery && styleItems.length > 0;
+  const expressFee = isExpress ? EXPRESS_DELIVERY_FEE : 0;
 
   let discount = 0;
   let appliedCouponCode: string | null = null;
@@ -175,7 +177,7 @@ export async function POST(req: NextRequest) {
       items,
       subtotal,
       delivery_fee: deliveryFee,
-      express_delivery: !!expressDelivery,
+      express_delivery: isExpress,
       express_fee: expressFee,
       delivery_state: deliveryState,
       delivery_lga: deliveryLga || null,

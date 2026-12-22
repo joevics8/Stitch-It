@@ -4,7 +4,6 @@ import Script from 'next/script';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { BottomNav } from '@/components/layout/BottomNav';
-import { CookieBanner } from '@/components/CookieBanner';
 import { Toaster } from '@/components/ui/toaster';
 import { fraunces, inter, plexMono } from '@/lib/fonts';
 
@@ -68,7 +67,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           `}
         </Script>
         {/* GA4 / AdSense script tags go back here once a Stitch-It
-            property + AdSense account IDs are issued. */}
+            property + AdSense account IDs are issued, and render
+            <CookieBanner /> again at the same time (and update /privacy). */}
       </head>
       <body>
         <div className="min-h-screen flex flex-col pb-16 md:pb-0">
@@ -78,7 +78,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </div>
         <BottomNav />
         <Toaster />
-        <CookieBanner />
       </body>
     </html>
   );

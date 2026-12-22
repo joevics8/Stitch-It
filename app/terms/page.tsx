@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'The terms governing use of Stitch-It.',
 };
 
-const EFFECTIVE_DATE = 'October 2026';
+const EFFECTIVE_DATE = 'December 2026';
 
 export default function TermsPage() {
   return (
@@ -13,13 +13,6 @@ export default function TermsPage() {
       <p className="font-mono text-xs uppercase tracking-[0.14em] text-[hsl(var(--verified))] mb-2">Legal</p>
       <h1 className="font-serif text-3xl font-semibold mb-2">Terms of Service</h1>
       <p className="text-xs text-muted-foreground mb-8">Effective {EFFECTIVE_DATE}</p>
-
-      <div className="mb-8 rounded-sm border border-[hsl(var(--seal))] bg-[hsl(var(--seal))]/10 p-4 text-xs text-[hsl(var(--ink))] leading-relaxed">
-        This is a working draft written to match how Stitch-It actually operates today
-        (measurements, custom orders, delivery, refunds). It is a starting point, not a substitute
-        for review by a lawyer before launch &mdash; particularly the refund and liability
-        sections, which carry real legal weight once real money is involved.
-      </div>
 
       <div className="space-y-8 text-sm text-muted-foreground leading-relaxed">
         <section>

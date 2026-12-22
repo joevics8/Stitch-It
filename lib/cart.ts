@@ -7,6 +7,9 @@ export interface LineItemInfo {
   deliveryCost: number;
 }
 
+/** Used when a product has no delivery fee set in admin. */
+export const DEFAULT_PRODUCT_DELIVERY_COST = 1500;
+
 export function lineItemInfo(item: CartItem): LineItemInfo | null {
   if (item.styles) {
     return {
@@ -21,7 +24,7 @@ export function lineItemInfo(item: CartItem): LineItemInfo | null {
       name: item.products.name,
       price: item.products.price,
       image: item.products.images[0] ?? null,
-      deliveryCost: 1500,
+      deliveryCost: item.products.delivery_cost || DEFAULT_PRODUCT_DELIVERY_COST,
     };
   }
   return null;

@@ -4,6 +4,8 @@ const columns = [
   {
     heading: 'Product',
     links: [
+      { label: 'Styles', href: '/styles' },
+      { label: 'Shop', href: '/shop' },
       { label: 'Get measured', href: '/measure' },
       { label: 'How it works', href: '/#how-it-works' },
     ],
@@ -32,7 +34,7 @@ export function Footer() {
         <div className="col-span-2">
           <p className="font-serif text-xl font-semibold text-[hsl(var(--paper))]">Stitch-It</p>
           <p className="mt-3 text-sm text-[hsl(var(--paper))]/60 max-w-xs">
-            Get your body measurements from two photos — no tape measure, no tailor visit needed.
+            Made-to-measure outfits and accessories. Get measured from two photos and order from your phone.
           </p>
         </div>
         {columns.map((col) => (

@@ -1,3 +1,4 @@
+import { DEFAULT_PRODUCT_DELIVERY_COST } from '@/lib/cart';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BadgeCheck, ChevronDown, Star } from 'lucide-react';
@@ -106,7 +107,7 @@ export default async function ProductDetailsPage({ params }: { params: { id: str
           )}
           <Section title="Delivery Cost">
             <p>
-              {product.delivery_cost > 0 ? `${formatNaira(product.delivery_cost)} delivery.` : 'Delivery cost is shown at checkout.'}
+              {`${formatNaira(product.delivery_cost || DEFAULT_PRODUCT_DELIVERY_COST)} delivery.`}
               {product.delivery_timeline ? ` Expected delivery: ${product.delivery_timeline}.` : ''}
             </p>
           </Section>

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'About',
-  description: 'Stitch-It estimates body measurements from two photos using on-device pose detection and AI.',
+  description: 'Stitch-It: get measured from two photos, then order made-to-measure outfits and accessories.',
 };
 
 export default function AboutPage() {
@@ -16,6 +16,10 @@ export default function AboutPage() {
           hands, or a trip to a tailor. Stitch-It estimates the measurements a tailor would take —
           chest, waist, hip, shoulder width, sleeve length, inseam, and neck — from two photos and
           your height.
+        </p>
+        <p>
+          With your measurements saved, you can pick a style, request your own design, order for a
+          group, or shop accessories, and have it delivered to you.
         </p>
         <p>
           Pose detection runs on your device; your photos and height are sent to our measurement

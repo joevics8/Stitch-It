@@ -30,19 +30,24 @@ export async function fetchPaystackTransaction(
 }
 
 /**
- * Marks an order paid and clears the buyer's bag. Idempotent: safe to call from
- * both the browser verify route and the webhook, in either order.
+ * Marks an order paid and removes the ordered items from the bag. Safe to call from
+ * both the browser verify route and the webhook: only the call that flips the order
+ * to paid touches the bag, and items added after the order was created are kept.
  */
 export async function settleOrderAsPaid(
   admin: SupabaseClient,
   order: { id: string; user_id: string }
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { error } = await admin
+  const { data, error } = await admin
     .from('orders')
     .update({ payment_status: 'paid', status: 'processing' })
     .eq('id', order.id)
-    .neq('payment_status', 'paid');
+    .neq('payment_status', 'paid')
+    .select('created_at');
   if (error) return { ok: false, error: error.message };
-  await admin.from('cart_items').delete().eq('user_id', order.user_id);
+  const paid = data?.[0];
+  if (paid) {
+    await admin.from('cart_items').delete().eq('user_id', order.user_id).lte('created_at', paid.created_at);
+  }
   return { ok: true };
 }

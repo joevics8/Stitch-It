@@ -63,7 +63,9 @@ export function CheckoutForm() {
 
   const subtotal = items.reduce((sum, item) => sum + (lineItemInfo(item)?.price ?? 0) * item.quantity, 0);
   const deliveryFee = Math.max(...items.map((i) => lineItemInfo(i)?.deliveryCost ?? 0), 0);
-  const expressFee = express ? EXPRESS_DELIVERY_FEE : 0;
+  const hasStyle = items.some((i) => i.style_id);
+  const isExpress = express && hasStyle;
+  const expressFee = isExpress ? EXPRESS_DELIVERY_FEE : 0;
   const discount = appliedCoupon?.discount ?? 0;
   const total = subtotal + deliveryFee + expressFee - discount;
   const missingMeasurement = items.some((i) => i.style_id && !i.measurement_profile_id);
@@ -143,7 +145,7 @@ export function CheckoutForm() {
           deliveryLga: lga,
           deliveryTown: town,
           deliveryAddress: address,
-          expressDelivery: express,
+          expressDelivery: isExpress,
           couponCode: appliedCoupon?.code,
           customerPhone: phone,
         }),
@@ -243,6 +245,10 @@ export function CheckoutForm() {
         </div>
       </div>
 
+      <Link href="/cart" className="-mt-3 mb-6 inline-block text-xs font-medium text-[hsl(var(--verified))]">
+        Edit bag
+      </Link>
+
       {items.some((i) => i.style_id) && (
         <div className="mb-6">
           <p className="text-sm font-semibold mb-2">Measurements for your outfit</p>
@@ -330,10 +336,12 @@ export function CheckoutForm() {
             className="mt-1"
           />
         </div>
-        <label className="flex items-center gap-2 text-sm">
+        {hasStyle && (
+          <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={express} onChange={(e) => setExpress(e.target.checked)} />
           Express Delivery (1 week) — +{formatNaira(EXPRESS_DELIVERY_FEE)}
         </label>
+        )}
       </div>
 
       <div className="mb-6">
@@ -371,10 +379,12 @@ export function CheckoutForm() {
           <span className="text-muted-foreground">Delivery fee</span>
           <span>{formatNaira(deliveryFee)}</span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-muted-foreground">Express delivery</span>
-          <span>{formatNaira(expressFee)}</span>
-        </div>
+        {hasStyle && (
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Express delivery</span>
+            <span>{formatNaira(expressFee)}</span>
+          </div>
+        )}
         {discount > 0 && (
           <div className="flex justify-between text-[hsl(var(--verified))]">
             <span>Coupon ({appliedCoupon?.code})</span>

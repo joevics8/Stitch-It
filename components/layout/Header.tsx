@@ -13,6 +13,9 @@ export function Header() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+            <Link href="/styles" className="hover:text-[hsl(var(--verified))] transition-colors">
+              Styles
+            </Link>
             <Link href="/measurements" className="hover:text-[hsl(var(--verified))] transition-colors">
               My Measurements
             </Link>

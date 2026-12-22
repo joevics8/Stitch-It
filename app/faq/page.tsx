@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'FAQ',
-  description: 'Frequently asked questions about Stitch-It measurements.',
+  description: 'Frequently asked questions about Stitch-It measurements, orders and delivery.',
 };
 
 const FAQS = [
   {
     q: 'How accurate are the measurements?',
-    a: "Estimates are typically within a couple of centimeters under good conditions — fitted clothing, plain background, good lighting. They're a strong starting point, not a replacement for a professional tailor's tape when precision really matters.",
+    a: "Accuracy depends on your photos: fitted clothing, a plain background, good lighting and the correct height all help. Treat the results as a strong starting point, check them before saving, and confirm key numbers with a tape where fit matters most.",
   },
   {
     q: 'What should I wear for the photos?',
@@ -21,6 +21,22 @@ const FAQS = [
   {
     q: 'Why do you need my height?',
     a: 'Height is the reference scale we use to convert pixel distances in your photos into real-world centimeters.',
+  },
+  {
+    q: 'Can I enter my measurements myself?',
+    a: 'Yes. Choose manual entry on My Measurements. You can edit or delete any saved profile.',
+  },
+  {
+    q: 'How do I pay?',
+    a: 'Payment is in Naira through Paystack. We never see or store your card details.',
+  },
+  {
+    q: 'How long does delivery take?',
+    a: 'Each item page shows its expected timeline. Tailored outfits can be ordered with express delivery for an extra fee. Timelines are estimates.',
+  },
+  {
+    q: 'Can I cancel or return an order?',
+    a: 'Tailored orders can be cancelled for a full refund before production begins. After that, we refund only if the item is defective, significantly not as described, or we cannot fulfil it. See the Terms for details.',
   },
 ];
 

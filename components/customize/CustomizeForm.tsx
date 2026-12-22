@@ -49,22 +49,23 @@ export function CustomizeForm({ style, initialMeasurementProfile, allMeasurement
 
       const notes = material ? `Material: ${material}` : null;
 
-      const { data: existing } = await supabase
+      // Same style, colour, material and measurements is already in the bag: don't add it twice.
+      // Anything different is a separate item, so earlier choices are never overwritten.
+      let lookup = supabase
         .from('cart_items')
         .select('id')
         .eq('user_id', user.id)
         .eq('style_id', style.id)
-        .eq('color', color)
-        .maybeSingle();
+        .eq('color', color);
+      lookup = notes ? lookup.eq('customization_notes', notes) : lookup.is('customization_notes', null);
+      lookup = measurementProfileId
+        ? lookup.eq('measurement_profile_id', measurementProfileId)
+        : lookup.is('measurement_profile_id', null);
+      const { data: existing, error: lookupError } = await lookup.limit(1);
+      if (lookupError) throw lookupError;
 
-      const result = existing
-        ? await supabase
-            .from('cart_items')
-            .update({
-              measurement_profile_id: measurementProfileId || null,
-              customization_notes: notes,
-            })
-            .eq('id', existing.id)
+      const result = existing?.length
+        ? { error: null }
         : await supabase.from('cart_items').insert({
             user_id: user.id,
             style_id: style.id,

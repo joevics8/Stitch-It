@@ -84,7 +84,13 @@ export function AddToBag({
       .eq(matchColumn, matchValue!)
       .eq('color', color);
     lookup = note ? lookup.eq('customization_notes', note) : lookup.is('customization_notes', null);
-    const { data: existing } = await lookup.maybeSingle();
+    if (styleId) {
+      lookup = measurementProfileId
+        ? lookup.eq('measurement_profile_id', measurementProfileId)
+        : lookup.is('measurement_profile_id', null);
+    }
+    const { data: matches } = await lookup.limit(1);
+    const existing = matches?.[0];
 
     const result = existing
       ? await supabase
