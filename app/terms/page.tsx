@@ -82,7 +82,7 @@ export default function TermsPage() {
           <ul className="list-disc list-inside space-y-2 mt-2">
             <li>Orders can be cancelled for a full refund before production begins.</li>
             <li>Once an item has gone into production, it generally can&rsquo;t be cancelled or refunded, except where the item is defective, significantly not as described, or we are unable to fulfil it.</li>
-            <li>Ready-made accessories (bags, shoes, jewelry, etc.) follow standard return terms &mdash; contact us within a reasonable period if an item arrives damaged or incorrect.</li>
+            <li>Ready-made accessories (bags, shoes, jewelry, etc.) can be returned within 24 hours of delivery, provided they are in the same condition as when you received them. Contact us within that time to arrange the return.</li>
           </ul>
           <p className="mt-2">
             To request a cancellation or report an issue with an order, contact us using the

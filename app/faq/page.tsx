@@ -36,7 +36,7 @@ const FAQS = [
   },
   {
     q: 'Can I cancel or return an order?',
-    a: 'Tailored orders can be cancelled for a full refund before production begins. After that, we refund only if the item is defective, significantly not as described, or we cannot fulfil it. See the Terms for details.',
+    a: 'Ready-made accessories can be returned within 24 hours of delivery if they are in the same condition as when you received them. Tailored orders can be cancelled for a full refund before production begins. After that, we refund only if the item is defective, significantly not as described, or we cannot fulfil it. See the Terms for details.',
   },
 ];
 
