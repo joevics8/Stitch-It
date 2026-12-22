@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
 import { formatNaira, type CartItem } from '@/lib/styles';
 import { lineItemInfo } from '@/lib/cart';
+import { LgaSelect } from '@/components/checkout/LgaSelect';
 import { NIGERIA_STATES, EXPRESS_DELIVERY_FEE } from '@/lib/orders';
 
 declare global {
@@ -297,7 +298,10 @@ export function CheckoutForm() {
           <Label className="text-xs">State</Label>
           <select
             value={state}
-            onChange={(e) => setState(e.target.value)}
+            onChange={(e) => {
+              setState(e.target.value);
+              setLga(''); // the old area may not be in the new state
+            }}
             className="mt-1 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
           >
             <option value="">Select State</option>
@@ -308,8 +312,8 @@ export function CheckoutForm() {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label className="text-xs">LGA</Label>
-            <Input value={lga} onChange={(e) => setLga(e.target.value)} placeholder="Type in LGA" className="mt-1" />
+            <Label className="text-xs">LGA / Area</Label>
+            <LgaSelect key={state} state={state} value={lga} onChange={setLga} />
           </div>
           <div>
             <Label className="text-xs">Town</Label>
