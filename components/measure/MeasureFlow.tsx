@@ -17,6 +17,7 @@ import {
   type NamedLandmark,
 } from '@/lib/pose';
 import { computeGeometricMeasurements } from '@/lib/body-geometry';
+import { HeightMeter } from '@/components/measure/HeightMeter';
 import { CameraCapture } from '@/components/measure/CameraCapture';
 import { rectifyTilt, type TiltMeta } from '@/lib/tilt';
 import { createClient } from '@/lib/supabase/client';
@@ -58,6 +59,7 @@ export function MeasureFlow() {
   const [heightMode, setHeightMode] = useState<'cm' | 'ft'>('cm');
   const [feet, setFeet] = useState('');
   const [inch, setInch] = useState('');
+  const [measuringHeight, setMeasuringHeight] = useState(false);
   const [geometric, setGeometric] = useState<Record<string, number> | null>(null);
   const [displayUnit, setDisplayUnit] = useState<'cm' | 'in'>('cm');
   const [rawFrontDataUrl, setRawFrontDataUrl] = useState<string | null>(null);
@@ -478,7 +480,18 @@ export function MeasureFlow() {
         </div>
       )}
 
-      {step === 'height' && (
+      {step === 'height' && measuringHeight && (
+        <HeightMeter
+          onClose={() => setMeasuringHeight(false)}
+          onUse={(cm) => {
+            setHeightMode('cm');
+            setHeightCm(String(cm));
+            setMeasuringHeight(false);
+          }}
+        />
+      )}
+
+      {step === 'height' && !measuringHeight && (
         <Card className="p-5">
           <div className="flex items-center justify-between">
             <Label htmlFor="height" className="text-sm font-semibold">
@@ -517,8 +530,11 @@ export function MeasureFlow() {
               <Input type="number" inputMode="decimal" placeholder="in" value={inch} onChange={(e) => setInch(e.target.value)} />
             </div>
           )}
+          <Button type="button" variant="outline" className="w-full mt-4" onClick={() => setMeasuringHeight(true)}>
+            <Ruler className="h-4 w-4 mr-2" /> Not sure? Measure my height
+          </Button>
           <Button
-            className="w-full mt-4"
+            className="w-full mt-2"
             disabled={!heightValid}
             onClick={() => {
               if (heightMode === 'ft') setHeightCm(String(Math.round(ftInToCm * 10) / 10));
