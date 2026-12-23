@@ -68,13 +68,13 @@ export function LoginForm({ redirectTo = '/measurements' }: { redirectTo?: strin
 
       <Card className="p-5">
         {error && (
-          <div className="mb-4 flex items-start gap-2 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
+          <div className="mb-4 flex items-start gap-2 rounded-xl border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
         {message && (
-          <div className="mb-4 flex items-start gap-2 rounded-sm border border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/5 p-3 text-sm text-[hsl(var(--verified))]">
+          <div className="mb-4 flex items-start gap-2 rounded-xl border border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/5 p-3 text-sm text-[hsl(var(--verified))]">
             <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
             <span>{message}</span>
           </div>

@@ -115,7 +115,7 @@ export function ProductForm({ product }: Props) {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as Product['category'])}
-            className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm capitalize"
+            className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm capitalize"
           >
             {PRODUCT_CATEGORIES.map((c) => (
               <option key={c} value={c}>{c}</option>
@@ -127,7 +127,7 @@ export function ProductForm({ product }: Props) {
           <select
             value={gender}
             onChange={(e) => setGender(e.target.value as Product['gender'])}
-            className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm capitalize"
+            className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm capitalize"
           >
             <option value="unisex">Unisex</option>
             <option value="male">Male</option>
@@ -154,7 +154,7 @@ export function ProductForm({ product }: Props) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+          className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm"
         />
       </div>
 
@@ -166,7 +166,7 @@ export function ProductForm({ product }: Props) {
           onChange={(e) => setBrief(e.target.value)}
           rows={2}
           placeholder="Short highlights: material, finish, care…"
-          className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+          className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm"
         />
       </div>
 
@@ -202,7 +202,7 @@ export function ProductForm({ product }: Props) {
           onChange={(e) => setCancellationPolicy(e.target.value)}
           rows={2}
           placeholder="e.g. Orders can be cancelled before they are shipped."
-          className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+          className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm"
         />
       </div>
 

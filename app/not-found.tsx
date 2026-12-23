@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="text-sm text-muted-foreground mb-6">That page doesn&rsquo;t exist or has moved.</p>
       <Link
         href="/styles"
-        className="inline-block rounded-sm bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold px-5 py-2.5 hover:opacity-90"
+        className="inline-block rounded-full bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold px-5 py-2.5 hover:opacity-90"
       >
         Browse styles
       </Link>

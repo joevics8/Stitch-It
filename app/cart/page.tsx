@@ -46,19 +46,19 @@ export default async function CartPage() {
             ))}
           </div>
 
-          <div className="lg:sticky lg:top-24 lg:rounded-sm lg:border lg:border-border lg:p-5">
+          <div className="lg:sticky lg:top-24 lg:rounded-2xl lg:bg-white lg:shadow-sm lg:border lg:border-border lg:p-5">
           <div className="flex items-center justify-between py-4 text-sm lg:pt-0">
             <span className="text-muted-foreground">Subtotal</span>
             <span className="font-semibold">{formatNaira(subtotal)}</span>
           </div>
 
-          <div className="rounded-sm border border-dashed border-border p-4 text-xs text-muted-foreground mb-4">
+          <div className="rounded-2xl bg-white shadow-sm border border-dashed border-border p-4 text-xs text-muted-foreground mb-4">
             Delivery address and payment are collected on the next step.
           </div>
 
           <Link
             href="/checkout"
-            className="block w-full text-center rounded-sm bg-[hsl(var(--verified))] text-white font-semibold py-3.5 hover:opacity-90 transition-opacity"
+            className="block w-full text-center rounded-full bg-[hsl(var(--verified))] text-white font-semibold py-3.5 hover:opacity-90 transition-opacity"
           >
             Proceed to Checkout
           </Link>

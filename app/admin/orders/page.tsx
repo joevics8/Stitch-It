@@ -56,7 +56,7 @@ export default async function AdminOrdersPage({
       {orders.length === 0 ? (
         <p className="text-sm text-muted-foreground">No orders here.</p>
       ) : (
-        <div className="rounded-sm border border-border overflow-x-auto">
+        <div className="rounded-2xl bg-white shadow-sm border border-border overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
@@ -84,7 +84,7 @@ export default async function AdminOrdersPage({
                   <td className="px-4 py-3 font-medium whitespace-nowrap">{formatNaira(order.total)}</td>
                   <td className="px-4 py-3">
                     <span
-                      className={`text-xs font-semibold px-2 py-0.5 rounded-sm capitalize ${
+                      className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize ${
                         order.payment_status === 'paid'
                           ? 'bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))]'
                           : order.payment_status === 'failed'

@@ -27,7 +27,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Primary"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[hsl(var(--paper))]/95 backdrop-blur border-t border-border safe-area-pb"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#FBF6EC]/95 backdrop-blur border-t border-[#E6DCC8] safe-area-pb"
     >
       <div className="relative grid grid-cols-5">
         {SIDE_TABS.map((tab) => {

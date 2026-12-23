@@ -52,10 +52,10 @@ export default async function AdminStyleRequestsPage() {
       ) : (
         <div className="space-y-4">
           {requests.map((r) => (
-            <div key={r.id} className="rounded-sm border border-border p-4 flex gap-4">
+            <div key={r.id} className="rounded-2xl bg-white shadow-sm border border-border p-4 flex gap-4">
               {r.image_url && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={r.image_url} alt="" className="h-24 w-20 object-cover rounded-sm shrink-0" />
+                <img src={r.image_url} alt="" className="h-24 w-20 object-cover rounded-lg shrink-0" />
               )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-1">

@@ -282,7 +282,7 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
           </g>
         </svg>
         {frontThumb && slot === 'side' && (
-          <div className="absolute top-2 left-2 w-16 rounded-sm overflow-hidden border border-white/60 bg-black/60">
+          <div className="absolute top-2 left-2 w-16 rounded-full overflow-hidden border border-white/60 bg-black/60">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={frontThumb} alt="Front photo" className="w-full aspect-[3/4] object-cover" />
             <button

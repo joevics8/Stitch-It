@@ -82,7 +82,7 @@ export function ImageGallery({ images, alt, aspect = 'aspect-square', discountPc
       </div>
 
       {discountPct ? (
-        <span className="absolute left-3 top-3 rounded-sm bg-[hsl(var(--rust))] px-2 py-0.5 text-xs font-semibold text-white">
+        <span className="absolute left-3 top-3 rounded-full bg-[hsl(var(--rust))] px-2 py-0.5 text-xs font-semibold text-white">
           -{discountPct}%
         </span>
       ) : null}
@@ -98,7 +98,7 @@ export function ImageGallery({ images, alt, aspect = 'aspect-square', discountPc
         </button>
       )}
       {shareNote && (
-        <span className="absolute right-3 top-14 rounded-sm bg-black/75 px-2 py-1 text-xs text-white">{shareNote}</span>
+        <span className="absolute right-3 top-14 rounded-full bg-black/75 px-2 py-1 text-xs text-white">{shareNote}</span>
       )}
 
       {images.length > 1 && (

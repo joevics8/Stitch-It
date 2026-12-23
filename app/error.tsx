@@ -17,11 +17,11 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       <div className="flex gap-3 justify-center">
         <button
           onClick={reset}
-          className="rounded-sm bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold px-5 py-2.5 hover:opacity-90"
+          className="rounded-full bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold px-5 py-2.5 hover:opacity-90"
         >
           Try again
         </button>
-        <Link href="/" className="rounded-sm border border-border font-semibold px-5 py-2.5 hover:border-[hsl(var(--verified))]">
+        <Link href="/" className="rounded-full border border-border font-semibold px-5 py-2.5 hover:border-[hsl(var(--verified))]">
           Home
         </Link>
       </div>

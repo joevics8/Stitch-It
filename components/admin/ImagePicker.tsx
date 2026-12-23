@@ -70,7 +70,7 @@ export function ImagePicker({ items, onChange }: { items: ImageItem[]; onChange:
       </Label>
       <div className="mt-2 flex flex-wrap gap-3">
         {items.map((item, idx) => (
-          <div key={item.id} className="relative h-24 w-[72px] overflow-hidden rounded-sm bg-muted">
+          <div key={item.id} className="relative h-24 w-[72px] overflow-hidden rounded-lg bg-muted">
             {item.url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={item.url} alt="" className="h-full w-full object-cover" />
@@ -99,7 +99,7 @@ export function ImagePicker({ items, onChange }: { items: ImageItem[]; onChange:
           </div>
         ))}
         {items.length < MAX_IMAGES && (
-          <label className="flex h-24 w-[72px] cursor-pointer items-center justify-center rounded-sm border border-dashed border-border text-xs text-muted-foreground hover:border-[hsl(var(--verified))]">
+          <label className="flex h-24 w-[72px] cursor-pointer items-center justify-center rounded-2xl bg-white shadow-sm border border-dashed border-border text-xs text-muted-foreground hover:border-[hsl(var(--verified))]">
             + Add
             <input
               type="file"

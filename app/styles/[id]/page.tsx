@@ -32,7 +32,7 @@ export default async function StyleDetailsPage({ params }: { params: { id: strin
 
   return (
     <div className="mx-auto max-w-lg pb-24 md:grid md:max-w-5xl md:grid-cols-2 md:items-start md:gap-10 md:px-6 md:py-8">
-      <div className="md:sticky md:top-24 md:overflow-hidden md:rounded-sm">
+      <div className="md:sticky md:top-24 md:overflow-hidden md:rounded-2xl">
         <ImageGallery images={style.images} alt={style.name} aspect="aspect-[4/5]" shareable />
       </div>
 

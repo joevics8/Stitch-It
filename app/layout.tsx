@@ -4,6 +4,7 @@ import Script from 'next/script';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { BottomNav } from '@/components/layout/BottomNav';
+import { PageShell } from '@/components/layout/PageShell';
 import { Toaster } from '@/components/ui/toaster';
 import { fraunces, inter, plexMono } from '@/lib/fonts';
 
@@ -73,7 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div className="min-h-screen flex flex-col pb-16 md:pb-0">
           <Header />
-          <main className="flex-1">{children}</main>
+          <PageShell>{children}</PageShell>
           <Footer />
         </div>
         <BottomNav />

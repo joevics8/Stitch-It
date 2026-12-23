@@ -42,7 +42,7 @@ export default async function AdminOrderSheetPage({ params }: { params: { id: st
         <OrderStatusSelect orderId={order.id} status={order.status} />
       </div>
 
-      <div className="rounded-sm border border-border p-4 mb-4 text-sm space-y-1">
+      <div className="rounded-2xl bg-white shadow-sm border border-border p-4 mb-4 text-sm space-y-1">
         <p className="font-semibold mb-1">Customer &amp; delivery</p>
         <p>{order.customer_email ?? '—'}</p>
         <p>
@@ -66,7 +66,7 @@ export default async function AdminOrderSheetPage({ params }: { params: { id: st
 
       <div className="space-y-4 mb-4">
         {order.items.map((item, i) => (
-          <div key={i} className="rounded-sm border border-border p-4">
+          <div key={i} className="rounded-2xl bg-white shadow-sm border border-border p-4">
             <div className="flex justify-between gap-3 text-sm">
               <p className="font-semibold">
                 {item.name}
@@ -87,7 +87,7 @@ export default async function AdminOrderSheetPage({ params }: { params: { id: st
                 </p>
                 {item.measurements.source === 'photo' && (
                   <p
-                    className={`text-xs mb-2 rounded-sm border p-2 ${
+                    className={`text-xs mb-2 rounded-xl border p-2 ${
                       item.measurements.confidence === 'high'
                         ? 'border-border text-muted-foreground'
                         : 'border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 text-[hsl(var(--rust))]'
@@ -120,7 +120,7 @@ export default async function AdminOrderSheetPage({ params }: { params: { id: st
         ))}
       </div>
 
-      <div className="rounded-sm border border-border p-4 text-sm space-y-1">
+      <div className="rounded-2xl bg-white shadow-sm border border-border p-4 text-sm space-y-1">
         <div className="flex justify-between"><span className="text-muted-foreground">Items</span><span>{formatNaira(order.subtotal)}</span></div>
         <div className="flex justify-between"><span className="text-muted-foreground">Delivery</span><span>{formatNaira(order.delivery_fee)}</span></div>
         {order.express_fee > 0 && (

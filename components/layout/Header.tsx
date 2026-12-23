@@ -3,7 +3,7 @@ import { ShoppingBag } from 'lucide-react';
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-30 bg-[hsl(var(--paper))]/95 backdrop-blur border-b border-border">
+    <header className="sticky top-0 z-30 bg-[#FBF6EC]/95 backdrop-blur border-b border-[#E6DCC8]">
       <div className="max-w-6xl mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-baseline gap-2">

@@ -459,7 +459,7 @@ export function MeasureFlow() {
       </p>
 
       {error && (
-        <div className="mb-6 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
+        <div className="mb-6 rounded-xl border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
           <div className="flex items-start gap-2">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>{error}</span>
@@ -469,7 +469,7 @@ export function MeasureFlow() {
               {failedShots.map((f) => (
                 <div key={f.label} className="w-20">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={f.url} alt={`${f.label} photo we couldn't read`} className="w-full aspect-[3/4] object-cover rounded-sm border border-[hsl(var(--rust))]/40" />
+                  <img src={f.url} alt={`${f.label} photo we couldn't read`} className="w-full aspect-[3/4] object-cover rounded-xl border border-[hsl(var(--rust))]/40" />
                   <p className="mt-1 text-[10px] text-center">{f.label} photo</p>
                 </div>
               ))}
@@ -484,7 +484,7 @@ export function MeasureFlow() {
             <Label htmlFor="height" className="text-sm font-semibold">
               Your height
             </Label>
-            <div className="flex rounded-sm border border-border overflow-hidden text-xs">
+            <div className="flex rounded-full border border-border overflow-hidden text-xs">
               {(['cm', 'ft'] as const).map((m) => (
                 <button
                   key={m}
@@ -587,7 +587,7 @@ export function MeasureFlow() {
           <h2 className="font-semibold mb-3">Review your photos</h2>
 
           {captureIssue && (
-            <div className="mb-4 flex items-start gap-2 rounded-sm border border-[hsl(var(--seal))] bg-[hsl(var(--seal))]/10 p-3 text-sm text-[hsl(var(--ink))]">
+            <div className="mb-4 flex items-start gap-2 rounded-xl border border-[hsl(var(--seal))] bg-[hsl(var(--seal))]/10 p-3 text-sm text-[hsl(var(--ink))]">
               <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-[hsl(var(--seal))]" />
               <span>
                 Some key points (like a shoulder or hip) weren&rsquo;t clearly visible in{' '}
@@ -606,12 +606,12 @@ export function MeasureFlow() {
           <div className="grid grid-cols-2 gap-3 mb-5">
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={front.previewUrl} alt="Front pose" className="rounded-sm border border-border w-full aspect-[3/4] object-contain bg-muted" />
+              <img src={front.previewUrl} alt="Front pose" className="rounded-xl border border-border w-full aspect-[3/4] object-contain bg-muted" />
               <p className="text-xs text-center mt-1 text-muted-foreground">Front</p>
             </div>
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={side.previewUrl} alt="Side pose" className="rounded-sm border border-border w-full aspect-[3/4] object-contain bg-muted" />
+              <img src={side.previewUrl} alt="Side pose" className="rounded-xl border border-border w-full aspect-[3/4] object-contain bg-muted" />
               <p className="text-xs text-center mt-1 text-muted-foreground">Side</p>
             </div>
           </div>
@@ -635,7 +635,7 @@ export function MeasureFlow() {
           </div>
 
           {hasWarnings && (
-            <div className="mb-4 flex items-start gap-2 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
+            <div className="mb-4 flex items-start gap-2 rounded-xl border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
               <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
               <div>
                 <p className="font-medium mb-1">A few numbers look off — please double-check them:</p>
@@ -650,7 +650,7 @@ export function MeasureFlow() {
 
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs text-muted-foreground">Tap any value to correct it.</p>
-            <div className="flex rounded-sm border border-border overflow-hidden text-xs">
+            <div className="flex rounded-full border border-border overflow-hidden text-xs">
               {(['cm', 'in'] as const).map((u) => (
                 <button
                   key={u}
@@ -700,7 +700,7 @@ export function MeasureFlow() {
           </p>
 
           {saved ? (
-            <div className="mt-5 rounded-sm border border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/5 p-3 text-sm text-[hsl(var(--verified))] flex items-center gap-2">
+            <div className="mt-5 rounded-xl border border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/5 p-3 text-sm text-[hsl(var(--verified))] flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               Saved as &ldquo;{profileName}&rdquo;
             </div>

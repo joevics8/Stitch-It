@@ -34,7 +34,7 @@ export function OrderStatusSelect({ orderId, status }: { orderId: string; status
         value={value}
         disabled={busy}
         onChange={(e) => handleChange(e.target.value as Order['status'])}
-        className="rounded-sm border border-border bg-background px-2 py-1.5 text-xs capitalize disabled:opacity-50"
+        className="rounded-full border border-border bg-background px-2 py-1.5 text-xs capitalize disabled:opacity-50"
       >
         {STATUSES.map((s) => (
           <option key={s} value={s}>{s}</option>

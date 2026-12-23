@@ -37,7 +37,7 @@ export function ProfileView({ user }: { user: User }) {
         {user.email && <p className="text-xs text-muted-foreground mt-0.5">{user.email}</p>}
       </div>
 
-      <div className="rounded-sm border border-border divide-y divide-border overflow-hidden mb-4">
+      <div className="rounded-2xl bg-white shadow-sm border border-border divide-y divide-border overflow-hidden mb-4">
         {LINKS.map((link) => (
           <Link
             key={link.href}
@@ -52,7 +52,7 @@ export function ProfileView({ user }: { user: User }) {
 
       <button
         onClick={handleLogout}
-        className="flex items-center justify-center gap-2 w-full rounded-sm border border-[hsl(var(--rust))]/30 text-[hsl(var(--rust))] text-sm font-semibold py-3.5 hover:bg-[hsl(var(--rust))]/5 transition-colors"
+        className="flex items-center justify-center gap-2 w-full rounded-full border border-[hsl(var(--rust))]/30 text-[hsl(var(--rust))] text-sm font-semibold py-3.5 hover:bg-[hsl(var(--rust))]/5 transition-colors"
       >
         <LogOut className="h-4 w-4" /> Logout
       </button>

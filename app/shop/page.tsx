@@ -71,15 +71,15 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
       </div>
 
       <div className="border-b border-border overflow-x-auto">
-        <div className="flex gap-5 px-4 py-3 whitespace-nowrap max-w-6xl mx-auto">
+        <div className="flex gap-2 px-4 py-3 whitespace-nowrap max-w-6xl mx-auto">
           {PRODUCT_CATEGORY_TABS.map((tab) => (
             <Link
               key={tab.value}
               href={buildHref({ category: tab.value })}
-              className={`text-sm font-medium pb-1 border-b-2 transition-colors ${
+              className={`text-sm font-medium px-4 py-1.5 rounded-full border transition-colors ${
                 activeTab === tab.value
-                  ? 'border-[hsl(var(--verified))] text-[hsl(var(--verified))]'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
+                  ? 'border-[hsl(var(--ink))] bg-[hsl(var(--ink))] text-[hsl(var(--paper))] shadow-sm'
+                  : 'border-border bg-white text-muted-foreground hover:border-[#B8893A] hover:text-[#B8893A]'
               }`}
             >
               {tab.label}
@@ -94,7 +94,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
           <select
             name="sort"
             defaultValue={sort}
-            className="text-sm rounded-sm border border-border bg-background px-3 py-2"
+            className="text-sm rounded-xl border border-border bg-white px-3 py-2"
           >
             {SORT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>Sort: {o.label}</option>
@@ -103,7 +103,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
           <select
             name="price"
             defaultValue={searchParams.price ?? ''}
-            className="text-sm rounded-sm border border-border bg-background px-3 py-2"
+            className="text-sm rounded-xl border border-border bg-white px-3 py-2"
           >
             {PRICE_RANGES.map((p) => (
               <option key={p.value} value={p.value}>{p.label}</option>
@@ -112,7 +112,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
           <select
             name="gender"
             defaultValue={gender ?? 'all'}
-            className="text-sm rounded-sm border border-border bg-background px-3 py-2"
+            className="text-sm rounded-xl border border-border bg-white px-3 py-2"
           >
             <option value="all">All genders</option>
             <option value="male">Male</option>
@@ -130,7 +130,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
 
       <div className="max-w-6xl mx-auto px-4 py-6 pb-16">
         {products.length === 0 ? (
-          <div className="rounded-sm border border-dashed border-border p-10 text-center">
+          <div className="rounded-2xl bg-white shadow-sm border border-dashed border-border p-10 text-center">
             <p className="text-sm text-muted-foreground">
               No products here yet — check back soon.
             </p>

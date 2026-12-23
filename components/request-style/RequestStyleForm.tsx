@@ -138,10 +138,10 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
           We&rsquo;ll review your style and reach out on WhatsApp with a quote.
         </p>
         <div className="mt-6 flex justify-center gap-3">
-          <Link href="/styles" className="rounded-sm bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold px-5 py-2.5 hover:opacity-90">
+          <Link href="/styles" className="rounded-full bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold px-5 py-2.5 hover:opacity-90">
             Browse styles
           </Link>
-          <Link href="/" className="rounded-sm border border-border font-semibold px-5 py-2.5 hover:border-[hsl(var(--verified))]">
+          <Link href="/" className="rounded-full border border-border font-semibold px-5 py-2.5 hover:border-[hsl(var(--verified))]">
             Home
           </Link>
         </div>
@@ -165,7 +165,7 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && (
-          <div className="flex items-start gap-2 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
+          <div className="flex items-start gap-2 rounded-xl border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
@@ -174,7 +174,7 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
         <Card className="p-4">
           <Label className="text-sm font-semibold text-[hsl(var(--verified))]">Reference image</Label>
           <div className="mt-2 flex items-center gap-2">
-            <label className="flex items-center gap-2 rounded-sm border border-border px-3 py-2.5 text-sm font-medium cursor-pointer hover:border-[hsl(var(--verified))] transition-colors">
+            <label className="flex items-center gap-2 rounded-full border border-border px-3 py-2.5 text-sm font-medium cursor-pointer hover:border-[hsl(var(--verified))] transition-colors">
               <Paperclip className="h-4 w-4" />
               {imageFile ? imageFile.name : 'Attach image file'}
               <input
@@ -202,7 +202,7 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
                 type="button"
                 key={g}
                 onClick={() => setGender(g)}
-                className={`flex-1 rounded-sm border py-2.5 text-sm font-medium capitalize transition-colors ${
+                className={`flex-1 rounded-full border py-2.5 text-sm font-medium capitalize transition-colors ${
                   gender === g
                     ? 'border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))]'
                     : 'border-border'
@@ -222,7 +222,7 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
                 type="button"
                 key={v}
                 onClick={() => setForSelf(v)}
-                className={`flex-1 rounded-sm border py-2.5 text-sm font-medium capitalize transition-colors ${
+                className={`flex-1 rounded-full border py-2.5 text-sm font-medium capitalize transition-colors ${
                   forSelf === v
                     ? 'border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))]'
                     : 'border-border'
@@ -244,7 +244,7 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
             onChange={(e) => setDescription(e.target.value)}
             required
             rows={3}
-            className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+            className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm"
             placeholder="e.g. Off-shoulder lace gown, mermaid fit, floor-length..."
           />
         </div>
@@ -258,7 +258,7 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
             value={customization}
             onChange={(e) => setCustomization(e.target.value)}
             rows={2}
-            className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+            className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm"
             placeholder="Colors, fabric preferences, added details..."
           />
         </div>
@@ -305,7 +305,7 @@ export function RequestStyleForm({ serviceLabel }: { serviceLabel?: string }) {
               setDeliveryState(e.target.value);
               setDeliveryArea('');
             }}
-            className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+            className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm"
           >
             <option value="">Select State</option>
             {NIGERIA_STATES.map((s) => (

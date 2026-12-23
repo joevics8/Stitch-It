@@ -58,7 +58,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
         {returnText && <p className="text-xs text-muted-foreground mt-1">{returnText}</p>}
       </div>
 
-      <div className="rounded-sm border border-border p-4 mb-4 space-y-2">
+      <div className="rounded-2xl bg-white shadow-sm border border-border p-4 mb-4 space-y-2">
         {order.items.map((item, i) => (
           <div key={i} className="flex justify-between text-sm">
             <span className="text-muted-foreground">
@@ -91,7 +91,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
         </div>
       </div>
 
-      <div className="rounded-sm border border-border p-4 mb-6 text-sm">
+      <div className="rounded-2xl bg-white shadow-sm border border-border p-4 mb-6 text-sm">
         <p className="font-semibold mb-1">Delivering to</p>
         <p className="text-muted-foreground">
           {order.delivery_address}, {order.delivery_town && `${order.delivery_town}, `}
@@ -105,7 +105,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
 
       <Link
         href="/orders"
-        className="block w-full text-center rounded-sm border border-border font-semibold py-3 hover:border-[hsl(var(--verified))] hover:text-[hsl(var(--verified))] transition-colors"
+        className="block w-full text-center rounded-full border border-border font-semibold py-3 hover:border-[hsl(var(--verified))] hover:text-[hsl(var(--verified))] transition-colors"
       >
         View Order History
       </Link>

@@ -42,12 +42,12 @@ export default async function OrdersPage() {
             <Link
               key={order.id}
               href={`/orders/${order.id}`}
-              className="block rounded-sm border border-border p-4 hover:border-[hsl(var(--verified))] transition-colors"
+              className="block rounded-2xl bg-white shadow-sm border border-border p-4 hover:border-[hsl(var(--verified))] transition-colors"
             >
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs text-muted-foreground">{formatDate(order.created_at)}</span>
                 <span
-                  className={`text-xs font-semibold px-2 py-0.5 rounded-sm capitalize ${
+                  className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize ${
                     order.payment_status === 'paid'
                       ? 'bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))]'
                       : order.payment_status === 'failed'

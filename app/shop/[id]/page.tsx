@@ -72,7 +72,7 @@ export default async function ProductDetailsPage({ params }: { params: { id: str
 
   return (
     <div className="max-w-lg md:max-w-5xl mx-auto pb-16 md:grid md:grid-cols-2 md:gap-10 md:px-6 md:py-8 md:items-start">
-      <div className="md:sticky md:top-24 md:overflow-hidden md:rounded-sm">
+      <div className="md:sticky md:top-24 md:overflow-hidden md:rounded-2xl">
         <ImageGallery images={product.images} alt={product.name} discountPct={discountPct} shareable />
       </div>
 
@@ -125,7 +125,7 @@ export default async function ProductDetailsPage({ params }: { params: { id: str
           <h2 className="font-serif text-lg font-semibold">Product Rating &amp; Reviews</h2>
           {product.rating_count > 0 ? (
             <p className="mt-1 flex items-center gap-2 text-sm">
-              <span className="rounded-sm bg-[#E0A82E]/15 px-2 py-0.5 font-semibold text-[#8a6310]">
+              <span className="rounded-full bg-[#E0A82E]/15 px-2 py-0.5 font-semibold text-[#8a6310]">
                 {Number(product.rating).toFixed(1)}/5
               </span>
               <span className="text-muted-foreground">({product.rating_count} rating{product.rating_count === 1 ? '' : 's'})</span>

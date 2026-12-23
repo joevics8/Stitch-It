@@ -34,7 +34,7 @@ export function RequestStatusSelect({ requestId, status }: { requestId: string; 
         value={value}
         disabled={busy}
         onChange={(e) => handleChange(e.target.value as Status)}
-        className="rounded-sm border border-border bg-background px-2 py-1 text-xs capitalize disabled:opacity-50"
+        className="rounded-full border border-border bg-background px-2 py-1 text-xs capitalize disabled:opacity-50"
       >
         {STATUSES.map((s) => (
           <option key={s} value={s}>{s}</option>

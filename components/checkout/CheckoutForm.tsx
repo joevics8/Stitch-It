@@ -210,7 +210,7 @@ export function CheckoutForm() {
     );
   }
 
-  const field = 'mt-1 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm';
+  const field = 'mt-1 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm';
   const heading = 'font-serif text-lg font-semibold mb-3';
   const sections = [
     {
@@ -378,7 +378,7 @@ export function CheckoutForm() {
                   checked={express === option.value}
                   onChange={() => setExpress(option.value)}
                 />
-                <span className="block rounded-sm font-medium peer-focus-visible:underline">{option.title}</span>
+                <span className="block rounded-lg font-medium peer-focus-visible:underline">{option.title}</span>
                 <span className="block text-xs text-muted-foreground">{option.detail}</span>
               </label>
             ))}
@@ -415,7 +415,7 @@ export function CheckoutForm() {
         )}
       </div>
 
-      <div className="rounded-sm border border-border p-4 mb-6 space-y-2 text-sm">
+      <div className="rounded-2xl bg-white shadow-sm border border-border p-4 mb-6 space-y-2 text-sm">
         <div className="flex justify-between">
           <span className="text-muted-foreground">Item price</span>
           <span>{formatNaira(subtotal)}</span>

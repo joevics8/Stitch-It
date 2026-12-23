@@ -24,7 +24,7 @@ export default async function AdminCouponsPage() {
       {coupons.length === 0 ? (
         <p className="text-sm text-muted-foreground">No coupons yet.</p>
       ) : (
-        <div className="rounded-sm border border-border overflow-x-auto">
+        <div className="rounded-2xl bg-white shadow-sm border border-border overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>

@@ -120,13 +120,13 @@ export function CookieBanner() {
       <div className="flex gap-1.5 sm:gap-2 shrink-0">
         <button
           onClick={() => handleChoice('rejected')}
-          className="bg-white/10 hover:bg-white/20 transition-colors text-[hsl(var(--paper))] text-xs font-semibold px-3 py-1.5 sm:px-5 sm:py-2 rounded-sm min-h-[36px] sm:min-h-0"
+          className="bg-white/10 hover:bg-white/20 transition-colors text-[hsl(var(--paper))] text-xs font-semibold px-3 py-1.5 sm:px-5 sm:py-2 rounded-full min-h-[36px] sm:min-h-0"
         >
           Reject
         </button>
         <button
           onClick={() => handleChoice('accepted')}
-          className="bg-[hsl(var(--seal))] hover:opacity-90 transition-opacity text-[hsl(var(--ink))] text-xs font-semibold px-3 py-1.5 sm:px-5 sm:py-2 rounded-sm min-h-[36px] sm:min-h-0"
+          className="bg-[hsl(var(--seal))] hover:opacity-90 transition-opacity text-[hsl(var(--ink))] text-xs font-semibold px-3 py-1.5 sm:px-5 sm:py-2 rounded-full min-h-[36px] sm:min-h-0"
         >
           Accept
         </button>

@@ -68,7 +68,7 @@ export function ReviewForm({ productId }: { productId: string }) {
   if (done) return <p className="text-sm font-medium text-[hsl(var(--verified))]">Thanks — your review is posted.</p>;
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-sm border border-border p-4">
+    <form onSubmit={submit} className="space-y-3 rounded-2xl bg-white shadow-sm border border-border p-4">
       <p className="text-sm font-semibold">Write a review</p>
       <div className="flex gap-1" role="radiogroup" aria-label="Rating">
         {[1, 2, 3, 4, 5].map((n) => (
@@ -82,7 +82,7 @@ export function ReviewForm({ productId }: { productId: string }) {
         onChange={(e) => setTitle(e.target.value)}
         maxLength={100}
         placeholder="Headline (optional)"
-        className="w-full rounded-sm border border-border bg-background px-3 py-2 text-sm"
+        className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm"
       />
       <textarea
         value={body}
@@ -90,7 +90,7 @@ export function ReviewForm({ productId }: { productId: string }) {
         maxLength={1000}
         rows={3}
         placeholder="Tell others what you think (optional)"
-        className="w-full rounded-sm border border-border bg-background px-3 py-2 text-sm"
+        className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm"
       />
       {error && <p role="alert" className="text-sm text-[hsl(var(--rust))]">{error}</p>}
       <Button type="submit" disabled={busy}>

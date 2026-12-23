@@ -39,7 +39,7 @@ export function MeasurementCard({ profile }: { profile: MeasurementProfile }) {
       onKeyDown={(e) => {
         if (e.key === 'Enter') router.push(selectStyleHref);
       }}
-      className="flex items-center justify-between rounded-sm border border-border bg-card px-5 py-5 cursor-pointer hover:border-[hsl(var(--verified))]/40 transition-colors"
+      className="flex items-center justify-between rounded-2xl shadow-sm border border-border bg-card px-5 py-5 cursor-pointer hover:border-[hsl(var(--verified))]/40 transition-colors"
     >
       <div>
         <p className="font-semibold">{profile.name}</p>

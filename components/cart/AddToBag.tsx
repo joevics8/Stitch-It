@@ -98,7 +98,7 @@ export function AddToBag({
   return (
     <div>
       {error && (
-        <div className="mb-3 flex items-start gap-2 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
+        <div className="mb-3 flex items-start gap-2 rounded-xl border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
           <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
@@ -116,7 +116,7 @@ export function AddToBag({
                   setSize(sz);
                   setAdded(false);
                 }}
-                className={`min-w-[2.75rem] text-xs font-medium px-3 py-1.5 rounded-sm border transition-colors ${
+                className={`min-w-[2.75rem] text-xs font-medium px-3 py-1.5 rounded-xl border transition-colors ${
                   size === sz
                     ? 'border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))]'
                     : 'border-border'
@@ -143,7 +143,7 @@ export function AddToBag({
                   setColor(c);
                   setAdded(false);
                 }}
-                className={`text-xs font-medium px-3 py-1.5 rounded-sm border transition-colors ${
+                className={`text-xs font-medium px-3 py-1.5 rounded-xl border transition-colors ${
                   color === c
                     ? 'border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))]'
                     : 'border-border'
@@ -164,7 +164,7 @@ export function AddToBag({
           <select
             value={measurementProfileId}
             onChange={(e) => setMeasurementProfileId(e.target.value)}
-            className="w-full mb-4 rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+            className="w-full mb-4 rounded-xl border border-border bg-white px-3 py-2.5 text-sm"
           >
             <option value="">
               {measurementProfiles.length === 0 ? 'No saved measurements yet' : 'Select measurements'}

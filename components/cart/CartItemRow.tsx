@@ -42,8 +42,8 @@ export function CartItemRow({ item }: { item: CartItem }) {
   };
 
   return (
-    <div className="flex gap-3 py-4 border-b border-border">
-      <div className="h-20 w-16 rounded-sm bg-muted shrink-0 overflow-hidden">
+    <div className="flex gap-3 p-4 mb-3 rounded-2xl bg-white shadow-sm border border-border">
+      <div className="h-20 w-16 rounded-lg bg-muted shrink-0 overflow-hidden">
         {info.image && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={info.image} alt={info.name} className="w-full h-full object-cover" />
@@ -55,7 +55,7 @@ export function CartItemRow({ item }: { item: CartItem }) {
         {item.customization_notes && <p className="text-xs text-muted-foreground">{item.customization_notes}</p>}
         {error && <p role="alert" className="text-xs text-[hsl(var(--rust))]">{error}</p>}
         <div className="flex items-center justify-between mt-2">
-          <div className="flex items-center gap-2 rounded-sm border border-border">
+          <div className="flex items-center gap-2 rounded-full bg-[hsl(var(--paper))] border border-border px-1">
             <button
               onClick={() => handleQuantity(-1)}
               disabled={busy}

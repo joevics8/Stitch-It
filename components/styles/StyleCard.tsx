@@ -10,9 +10,9 @@ export function StyleCard({ style, href }: { style: Style; href?: string }) {
 
   return (
     <Link href={href ?? `/styles/${style.id}`} className="block group">
-      <div className="relative aspect-[3/4] rounded-sm overflow-hidden bg-muted mb-2">
+      <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-muted mb-2">
         {style.is_new && (
-          <span className="absolute top-2 left-2 z-10 bg-[hsl(var(--verified))] text-white text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-sm">
+          <span className="absolute top-2 left-2 z-10 bg-[hsl(var(--verified))] text-white text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full">
             New
           </span>
         )}

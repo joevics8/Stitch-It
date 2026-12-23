@@ -19,7 +19,7 @@ export function FormMessage({ error, success }: { error?: string | null; success
     <div
       ref={ref}
       role={error ? 'alert' : 'status'}
-      className={`flex items-start gap-2 rounded-sm border p-3 text-sm ${
+      className={`flex items-start gap-2 rounded-xl border p-3 text-sm ${
         error
           ? 'border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 text-[hsl(var(--rust))]'
           : 'border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/5 text-[hsl(var(--verified))]'

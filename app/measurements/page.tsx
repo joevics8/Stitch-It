@@ -33,7 +33,7 @@ export default async function MeasurementsPage() {
       <h1 className="font-serif text-3xl font-semibold mb-8">Size Measurements</h1>
 
       {items.length === 0 ? (
-        <div className="rounded-sm border border-dashed border-border p-8 text-center mb-8">
+        <div className="rounded-2xl bg-white shadow-sm border border-dashed border-border p-8 text-center mb-8">
           <p className="text-sm text-muted-foreground">
             You haven&rsquo;t saved any measurements yet. Take two photos or enter them manually
             to get started.
@@ -52,13 +52,13 @@ export default async function MeasurementsPage() {
       </p>
       <Link
         href="/measure"
-        className="block w-full text-center rounded-sm bg-[hsl(var(--verified))] text-white font-semibold py-3.5 mb-3 hover:opacity-90 transition-opacity"
+        className="block w-full text-center rounded-full bg-[hsl(var(--verified))] text-white font-semibold py-3.5 mb-3 hover:opacity-90 transition-opacity"
       >
         Measure with Your Phone
       </Link>
       <Link
         href="/measurements/manual"
-        className="block w-full text-center rounded-sm border border-border font-semibold py-3.5 hover:border-[hsl(var(--verified))] hover:text-[hsl(var(--verified))] transition-colors"
+        className="block w-full text-center rounded-full border border-border font-semibold py-3.5 hover:border-[hsl(var(--verified))] hover:text-[hsl(var(--verified))] transition-colors"
       >
         Enter Measurements Manually
       </Link>

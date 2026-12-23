@@ -52,7 +52,7 @@ export function CreateCouponForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-wrap items-end gap-3 mb-8 p-4 rounded-sm border border-border">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-wrap items-end gap-3 mb-8 p-4 rounded-2xl bg-white shadow-sm border border-border">
       <div>
         <Label className="text-xs">Code</Label>
         <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="e.g. WELCOME10" className="mt-1 w-40" />
@@ -62,7 +62,7 @@ export function CreateCouponForm() {
         <select
           value={discountType}
           onChange={(e) => setDiscountType(e.target.value as 'percent' | 'fixed')}
-          className="mt-1 rounded-sm border border-border bg-background px-3 py-2 text-sm h-10"
+          className="mt-1 rounded-xl border border-border bg-white px-3 py-2 text-sm h-10"
         >
           <option value="percent">Percent off</option>
           <option value="fixed">Fixed amount off (₦)</option>

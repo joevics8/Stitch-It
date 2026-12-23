@@ -145,7 +145,7 @@ export function ManualMeasurementForm() {
       ) : (
         <form onSubmit={handleSubmit}>
           {error && (
-            <div className="mb-5 flex items-start gap-2 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
+            <div className="mb-5 flex items-start gap-2 rounded-xl border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
               <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
@@ -167,7 +167,7 @@ export function ManualMeasurementForm() {
 
           <div className="mb-4 flex items-center justify-between">
             <span className="text-sm font-semibold">Units</span>
-            <div className="flex rounded-sm border border-border overflow-hidden text-sm">
+            <div className="flex rounded-full border border-border overflow-hidden text-sm">
               {(['cm', 'in'] as const).map((u) => (
                 <button
                   key={u}
@@ -186,7 +186,7 @@ export function ManualMeasurementForm() {
               <div key={field.key} className="flex items-center gap-3">
                 <label
                   htmlFor={field.key}
-                  className="flex-1 rounded-sm bg-[hsl(var(--verified))] text-white text-sm font-medium px-3.5 py-2.5"
+                  className="flex-1 rounded-full bg-[hsl(var(--verified))] text-white text-sm font-medium px-3.5 py-2.5"
                 >
                   {field.label}
                 </label>

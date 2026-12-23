@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { getAreasForState } from '@/lib/nigeria-locations';
 
 const OTHER = '__other__';
-const FIELD = 'mt-1 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm disabled:opacity-50';
+const FIELD = 'mt-1 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm disabled:opacity-50';
 
 /** Dropdown of areas in the chosen state. Remount (key={state}) when the state changes. */
 export function LgaSelect({ state, value, onChange }: { state: string; value: string; onChange: (v: string) => void }) {

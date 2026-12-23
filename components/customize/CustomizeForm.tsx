@@ -92,7 +92,7 @@ export function CustomizeForm({ style, initialMeasurementProfile, allMeasurement
       </Link>
 
       <div className="flex gap-3 mb-6">
-        <div className="h-24 w-20 rounded-sm bg-muted shrink-0 overflow-hidden">
+        <div className="h-24 w-20 rounded-lg bg-muted shrink-0 overflow-hidden">
           {image && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={image} alt={style.name} className="w-full h-full object-cover" />
@@ -105,7 +105,7 @@ export function CustomizeForm({ style, initialMeasurementProfile, allMeasurement
       </div>
 
       {error && (
-        <div className="mb-5 flex items-start gap-2 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
+        <div className="mb-5 flex items-start gap-2 rounded-xl border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
           <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
@@ -119,7 +119,7 @@ export function CustomizeForm({ style, initialMeasurementProfile, allMeasurement
               <button
                 key={m}
                 onClick={() => setMaterial(m)}
-                className={`text-sm font-medium px-3.5 py-2 rounded-sm border transition-colors ${
+                className={`text-sm font-medium px-3.5 py-2 rounded-full border transition-colors ${
                   material === m
                     ? 'border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))]'
                     : 'border-border'
@@ -139,7 +139,7 @@ export function CustomizeForm({ style, initialMeasurementProfile, allMeasurement
             <button
               key={c}
               onClick={() => setColor(c)}
-              className={`text-sm font-medium px-3.5 py-2 rounded-sm border transition-colors ${
+              className={`text-sm font-medium px-3.5 py-2 rounded-full border transition-colors ${
                 color === c
                   ? 'border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))]'
                   : 'border-border'
@@ -164,7 +164,7 @@ export function CustomizeForm({ style, initialMeasurementProfile, allMeasurement
           <select
             value={measurementProfileId}
             onChange={(e) => setMeasurementProfileId(e.target.value)}
-            className="w-full mt-2 rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+            className="w-full mt-2 rounded-xl border border-border bg-white px-3 py-2.5 text-sm"
           >
             <option value="">Select measurements</option>
             {allMeasurementProfiles.map((p) => (
@@ -177,14 +177,14 @@ export function CustomizeForm({ style, initialMeasurementProfile, allMeasurement
       <div className="mb-8">
         <Label className="text-sm font-semibold">Choose delivery period</Label>
         <div className="space-y-2 mt-2">
-          <label className="flex items-center justify-between rounded-sm border border-border px-3.5 py-3 text-sm cursor-pointer has-[:checked]:border-[hsl(var(--verified))]">
+          <label className="flex items-center justify-between rounded-full border border-border px-3.5 py-3 text-sm cursor-pointer has-[:checked]:border-[hsl(var(--verified))]">
             <span className="flex items-center gap-2">
               <input type="radio" name="delivery" checked={!express} onChange={() => setExpress(false)} />
               Standard ({style.delivery_timeline ?? '7-10 working days'})
             </span>
             <span className="text-muted-foreground">Included</span>
           </label>
-          <label className="flex items-center justify-between rounded-sm border border-border px-3.5 py-3 text-sm cursor-pointer has-[:checked]:border-[hsl(var(--verified))]">
+          <label className="flex items-center justify-between rounded-full border border-border px-3.5 py-3 text-sm cursor-pointer has-[:checked]:border-[hsl(var(--verified))]">
             <span className="flex items-center gap-2">
               <input type="radio" name="delivery" checked={express} onChange={() => setExpress(true)} />
               Express (1 week)

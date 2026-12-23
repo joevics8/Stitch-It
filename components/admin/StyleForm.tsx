@@ -117,7 +117,7 @@ export function StyleForm({ style }: Props) {
           <select
             value={gender}
             onChange={(e) => setGender(e.target.value as Style['gender'])}
-            className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm capitalize"
+            className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm capitalize"
           >
             {GENDERS.map((g) => (
               <option key={g} value={g}>{g}</option>
@@ -130,7 +130,7 @@ export function StyleForm({ style }: Props) {
             <select
               value={kidGender}
               onChange={(e) => setKidGender(e.target.value as 'male' | 'female' | '')}
-              className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm"
             >
               <option value="">Not specified (shows under both)</option>
               <option value="male">Boys</option>
@@ -143,7 +143,7 @@ export function StyleForm({ style }: Props) {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as Style['category'])}
-            className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm capitalize"
+            className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm capitalize"
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
@@ -170,7 +170,7 @@ export function StyleForm({ style }: Props) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+          className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm"
         />
       </div>
 

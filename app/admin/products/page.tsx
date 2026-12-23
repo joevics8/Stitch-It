@@ -18,7 +18,7 @@ export default async function AdminProductsPage() {
         <h1 className="font-serif text-2xl font-semibold">Products ({products.length})</h1>
         <Link
           href="/admin/products/new"
-          className="flex items-center gap-2 rounded-sm bg-[hsl(var(--verified))] text-white text-sm font-semibold px-4 py-2.5 hover:opacity-90 transition-opacity"
+          className="flex items-center gap-2 rounded-full bg-[hsl(var(--verified))] text-white text-sm font-semibold px-4 py-2.5 hover:opacity-90 transition-opacity"
         >
           <Plus className="h-4 w-4" /> Add Product
         </Link>
@@ -27,7 +27,7 @@ export default async function AdminProductsPage() {
       {products.length === 0 ? (
         <p className="text-sm text-muted-foreground">No products yet. Add your first one.</p>
       ) : (
-        <div className="rounded-sm border border-border overflow-x-auto">
+        <div className="rounded-2xl bg-white shadow-sm border border-border overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
