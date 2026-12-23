@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Camera, ImagePlus, RefreshCcw, X, Timer, Check, Sun, Flashlight, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { measureBrightness } from '@/lib/lighting';
@@ -36,6 +37,8 @@ interface Props {
   onClose: () => void;
   /** Called when the camera can't be opened, so the caller can fall back to the file picker. */
   onUnavailable: () => void;
+  /** One-photo mode (height): its own wording, the back camera, and as much resolution as the phone gives. */
+  single?: { title: string; speech: string; hint: string };
 }
 
 const COUNTDOWN_SECONDS = 10;
@@ -44,10 +47,10 @@ const COUNTDOWN_SECONDS = 10;
  * In-page camera with a self-timer and a body outline, so one person can
  * prop the phone up, press start, and step into position.
  */
-export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: Props) {
+export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable, single }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const [facing, setFacing] = useState<'user' | 'environment'>('user');
+  const [facing, setFacing] = useState<'user' | 'environment'>(single ? 'environment' : 'user');
   const [count, setCount] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const [slot, setSlot] = useState<Slot>(startSlot);
@@ -70,7 +73,7 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
 
   const startTimer = () => {
     unlockAudio(); // must happen inside the tap
-    speak(SLOT_SPEECH[slot]);
+    speak(single?.speech ?? SLOT_SPEECH[slot]);
     setCount(COUNTDOWN_SECONDS);
   };
 
@@ -151,7 +154,7 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
       try {
         stop();
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          video: { facingMode: facing, width: { ideal: single ? 3840 : 1920 }, height: { ideal: single ? 2160 : 1080 } },
           audio: false,
         });
         if (cancelled) {
@@ -188,14 +191,14 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
     (dataUrl: string, meta?: TiltMeta) => {
       setCount(null);
       onCapture(slot, dataUrl, meta);
-      if (slot === 'front') {
+      if (slot === 'front' && !single) {
         setFrontThumb(dataUrl);
         setSlot('side');
         setBanner('Front photo saved. Now turn sideways for photo 2.');
         speak('Front photo saved. Now press start, then turn to your side.');
       }
     },
-    [onCapture, slot]
+    [onCapture, slot, single]
   );
 
   const snap = useCallback(() => {
@@ -239,10 +242,11 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
     return () => clearTimeout(t);
   }, [count, snap]);
 
-  return (
+  // Rendered on <body>: inside the page it gets stacked underneath the bottom nav.
+  return createPortal(
     <div className="fixed inset-0 z-50 bg-black flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 text-white">
-        <p className="text-sm font-semibold">{SLOT_LABEL[slot]}</p>
+        <p className="text-sm font-semibold">{single?.title ?? SLOT_LABEL[slot]}</p>
         <div className="flex items-center gap-4">
           <button aria-label={muted ? 'Turn sound on' : 'Turn sound off'} onClick={toggleMute}>
             {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
@@ -330,7 +334,7 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
 
       <div className="px-4 pt-3 pb-6 space-y-2 bg-black safe-area-pb">
         <p className="text-xs text-white/70 text-center">
-          Prop the phone at chest height, press start, then step back so your whole body fits the outline.
+          {single?.hint ?? 'Prop the phone at chest height, press start, then step back so your whole body fits the outline.'}
         </p>
         {(expRange || torchOk) && (
           <div className="flex justify-center gap-2">
@@ -390,6 +394,7 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable }: 
           Using {facing === 'user' ? 'front' : 'back'} camera · switch to {facing === 'user' ? 'back' : 'front'}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

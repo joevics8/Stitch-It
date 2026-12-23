@@ -1,9 +1,12 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, Loader2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, ImagePlus, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { detectBody, prepareImage } from '@/lib/pose';
+import { CameraCapture } from '@/components/measure/CameraCapture';
+import { checkFullBodyFraming, detectBody, loadImage } from '@/lib/pose';
+import { autoLighten } from '@/lib/lighting';
+import { rectifyTilt, type Silhouette, type TiltMeta } from '@/lib/tilt';
 import { estimateHeight, REFERENCES, type AiPoints, type Point, type ReferenceId } from '@/lib/height-reference';
 
 const MARKERS = [
@@ -15,6 +18,34 @@ const MARKERS = [
 type Key = (typeof MARKERS)[number]['key'];
 type Points = Partial<Record<Key, Point>>; // fractions of the photo, 0-1
 
+const MAX_PHOTO_SIDE = 3200;
+
+function scaled(source: HTMLImageElement | HTMLCanvasElement, maxSide: number): HTMLCanvasElement {
+  const w = source instanceof HTMLImageElement ? source.naturalWidth : source.width;
+  const h = source instanceof HTMLImageElement ? source.naturalHeight : source.height;
+  const k = Math.min(1, maxSide / Math.max(w, h));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(w * k);
+  canvas.height = Math.round(h * k);
+  canvas.getContext('2d')!.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/** Suggested head and heel markers from the body outline. */
+function outlineEnds(silhouette: Silhouette | null): Points {
+  if (!silhouette) return {};
+  const { width, height, data } = silhouette;
+  let head: Point | undefined;
+  let feet: Point | undefined;
+  for (let y = 0; y < height; y++) {
+    const x = data.subarray(y * width, (y + 1) * width).indexOf(1);
+    if (x < 0) continue;
+    head ??= { x: x / width, y: y / height };
+    feet = { x: x / width, y: (y + 1) / height };
+  }
+  return head ? { head, feet } : {};
+}
+
 export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; onClose: () => void }) {
   const [ref, setRef] = useState<ReferenceId>('a4');
   const [photo, setPhoto] = useState<{ url: string; w: number; h: number } | null>(null);
@@ -22,55 +53,82 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
   const [active, setActive] = useState<Key>('refA');
   const [ai, setAi] = useState<{ loading: boolean; points?: AiPoints; message?: string }>({ loading: false });
   const [error, setError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<string[]>([]);
+  const [preparing, setPreparing] = useState(false);
+  const [camera, setCamera] = useState(false);
+  const uploadRef = useRef<HTMLInputElement>(null);
   const run = useRef(0); // ignores results that arrive after a newer photo
 
-  const load = async (file: File) => {
+  const load = async (source: string, meta?: TiltMeta) => {
     const id = ++run.current;
-    const url = URL.createObjectURL(file);
     setError(null);
+    setPhoto(null);
     setPoints({});
+    setNotes([]);
     setActive('refA');
-    setAi({ loading: true });
-    const img = new Image();
-    img.onerror = () => setError("Couldn't open that photo. Try another.");
-    img.onload = () => id === run.current && setPhoto({ url, w: img.naturalWidth, h: img.naturalHeight });
-    img.src = url;
-
+    setAi({ loading: false });
+    setPreparing(true);
     try {
-      const prepared = await prepareImage(url);
-      // Two independent readings at once: the body outline here, and Gemini on the server.
-      detectBody(prepared.canvas)
-        .then(({ silhouette }) => {
-          if (!silhouette || id !== run.current) return;
-          const { width, height, data } = silhouette;
-          let top = -1, bottom = -1, topX = 0, bottomX = 0;
-          for (let y = 0; y < height; y++) {
-            const x = data.subarray(y * width, (y + 1) * width).findIndex((v) => v > 0);
-            if (x < 0) continue;
-            if (top < 0) { top = y; topX = x; }
-            bottom = y; bottomX = x;
-          }
-          if (top < 0) return;
-          // Suggestions only: never replace a point the user has already placed.
-          setPoints((p) => ({
-            head: { x: topX / width, y: top / height },
-            feet: { x: bottomX / width, y: (bottom + 1) / height },
-            ...p,
-          }));
-        })
-        .catch(() => {});
+      // Same fixes as the body photos (brighten, level, framing check), but kept large:
+      // the reference is small, so every pixel counts.
+      const img = await loadImage(source);
+      const full = scaled(img, MAX_PHOTO_SIDE);
+      const found: string[] = [];
+      if (autoLighten(full).applied) found.push('Photo was dark, so we brightened it.');
 
+      const body = await detectBody(scaled(full, 1280)).catch(() => null);
+      const fix = rectifyTilt(full, body?.landmarks ?? [], body?.silhouette ?? null, meta, 'front');
+      if (fix.applied) found.push(`Phone was tilted ${fix.tiltDeg.toFixed(1)}°, so we straightened the photo.`);
+      else if (fix.skipped === 'too_tilted') found.push('Phone was tilted too far to correct. Retake it upright.');
+      else if (!meta) found.push('We can’t check tilt on this photo, so make sure the phone was upright.');
+      if (fix.landmarks.length) {
+        const framing = checkFullBodyFraming(fix.landmarks);
+        if (!framing.ok) found.push(`${framing.problem} Retake for a reliable result.`);
+      }
+      if (id !== run.current) return;
+
+      setNotes(found);
+      setPhoto({ url: fix.canvas.toDataURL('image/jpeg', 0.92), w: fix.canvas.width, h: fix.canvas.height });
+      setPoints(outlineEnds(fix.silhouette));
+      setPreparing(false);
+
+      // Gemini gets the corrected photo and reads it on its own.
+      setAi({ loading: true });
       const res = await fetch('/api/measure/height', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: prepared.dataUrl, reference: ref }),
+        body: JSON.stringify({ image: scaled(fix.canvas, 1600).toDataURL('image/jpeg', 0.85), reference: ref }),
       });
-      const body = await res.json().catch(() => null);
+      const reply = await res.json().catch(() => null);
       if (id !== run.current) return;
-      setAi({ loading: false, points: body?.points ?? undefined, message: body?.issue ?? body?.error ?? (res.ok ? undefined : 'AI check failed.') });
+      setAi({ loading: false, points: reply?.points ?? undefined, message: reply?.issue ?? reply?.error ?? (res.ok ? undefined : 'AI check failed.') });
     } catch {
-      if (id === run.current) setAi({ loading: false, message: 'AI check failed. Your own markers still work.' });
+      if (id !== run.current) return;
+      setPreparing((was) => {
+        if (was) setError("Couldn't open that photo. Try another.");
+        else setAi({ loading: false, message: 'AI check failed. Your own markers still work.' });
+        return false;
+      });
     }
+  };
+
+  const reset = () => {
+    run.current++;
+    setPhoto(null);
+    setPoints({});
+    setNotes([]);
+    setPreparing(false);
+  };
+
+  const openCamera = () => {
+    setError(null);
+    // iOS only delivers motion data (needed for tilt) after a permission prompt tied to a tap.
+    const DM = (typeof DeviceMotionEvent !== 'undefined' ? DeviceMotionEvent : null) as unknown as {
+      requestPermission?: () => Promise<string>;
+    } | null;
+    DM?.requestPermission?.().catch(() => {});
+    if (typeof navigator.mediaDevices?.getUserMedia === 'function') setCamera(true);
+    else setError('This browser has no in-page camera. Upload a photo instead.');
   };
 
   const place = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -114,7 +172,7 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
             key={id}
             type="button"
             aria-pressed={ref === id}
-            onClick={() => { setRef(id); setPhoto(null); setPoints({}); run.current++; }}
+            onClick={() => { setRef(id); reset(); }}
             className={`rounded-full border px-3 py-1.5 text-xs ${ref === id ? 'bg-[hsl(var(--ink))] text-[hsl(var(--paper))]' : 'border-border'}`}
           >
             {REFERENCES[id].label}
@@ -122,21 +180,55 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
         ))}
       </div>
 
-      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-full border border-border py-3 text-sm font-medium">
-        <Camera className="h-4 w-4" />
-        {photo ? 'Use a different photo' : 'Take or choose a photo'}
+      <div className="flex gap-2">
+        <Button type="button" className="flex-1" onClick={openCamera}>
+          <Camera className="mr-2 h-4 w-4" /> {photo ? 'Retake with camera' : 'Open camera'}
+        </Button>
+        <Button type="button" variant="outline" className="shrink-0 px-4" aria-label="Upload a photo" onClick={() => uploadRef.current?.click()}>
+          <ImagePlus className="h-4 w-4" />
+        </Button>
         <input
+          ref={uploadRef}
           type="file"
           accept="image/*"
-          className="sr-only"
+          className="hidden"
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
-            if (file) load(file);
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => load(reader.result as string);
+            reader.readAsDataURL(file);
           }}
         />
-      </label>
+      </div>
 
+      {camera && (
+        <CameraCapture
+          startSlot="front"
+          single={{
+            title: 'Height photo',
+            speech: 'Stand straight with your whole body in view. Hold the object flat beside your shoulder. Hold still.',
+            hint: 'Phone upright at waist height, about 3 big steps away. Hold the object beside your shoulder.',
+          }}
+          onCapture={(_slot, dataUrl, meta) => {
+            setCamera(false);
+            load(dataUrl, meta);
+          }}
+          onClose={() => setCamera(false)}
+          onUnavailable={() => {
+            setCamera(false);
+            setError('Could not open the camera. Allow camera access, or upload a photo.');
+          }}
+        />
+      )}
+
+      {preparing && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Fixing light and tilt…
+        </p>
+      )}
+      {notes.length > 0 && <p className="text-xs text-muted-foreground">{notes.join(' ')}</p>}
       {error && <p role="alert" className="text-sm text-[hsl(var(--rust))]">{error}</p>}
 
       {photo && (
