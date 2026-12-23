@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { AddToBag } from '@/components/cart/AddToBag';
+import Link from 'next/link';
+import { StyleOrderPanel } from '@/components/styles/StyleOrderPanel';
 import { ImageGallery } from '@/components/products/ImageGallery';
 import { formatNaira, type Style } from '@/lib/styles';
 
@@ -23,56 +24,48 @@ export default async function StyleDetailsPage({ params }: { params: { id: strin
   if (!style) notFound();
 
 
+  const onSale = style.compare_at_price && style.compare_at_price > style.price;
+  const facts = [
+    ['Fabric details', style.fabric_details ?? 'On request'],
+    ['Delivery fee', style.delivery_cost ? formatNaira(style.delivery_cost) : 'Free'],
+  ];
+
   return (
-    <div className="max-w-lg md:max-w-5xl mx-auto pb-16 md:grid md:grid-cols-2 md:gap-10 md:px-6 md:py-8 md:items-start">
+    <div className="mx-auto max-w-lg pb-24 md:grid md:max-w-5xl md:grid-cols-2 md:items-start md:gap-10 md:px-6 md:py-8">
       <div className="md:sticky md:top-24 md:overflow-hidden md:rounded-sm">
-        <ImageGallery images={style.images} alt={style.name} aspect="aspect-[3/4]" shareable />
+        <ImageGallery images={style.images} alt={style.name} aspect="aspect-[4/5]" shareable />
       </div>
 
-      <div className="px-4 py-5 md:p-0">
-        <h1 className="font-serif text-xl font-semibold mb-2">{style.name}</h1>
-        <div className="flex items-baseline gap-2 mb-5">
-          {style.compare_at_price && style.compare_at_price > style.price && (
-            <span className="text-sm text-muted-foreground line-through">
-              {formatNaira(style.compare_at_price)}
-            </span>
+      <div className="px-4 pt-5 md:px-0 md:pt-0">
+        <h1 className="font-serif text-2xl font-semibold leading-tight">{style.name}</h1>
+        <p className="mt-2 flex items-baseline gap-3">
+          <span className="text-2xl font-semibold">{formatNaira(style.price)}</span>
+          {onSale && (
+            <span className="text-sm text-muted-foreground line-through">{formatNaira(style.compare_at_price!)}</span>
           )}
-          <span className="text-xl font-semibold text-[hsl(var(--verified))]">
-            {formatNaira(style.price)}
-          </span>
-        </div>
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Sewn to your measurements. Delivery: {style.delivery_timeline ?? 'timeline confirmed after you order'}.
+        </p>
 
-        {style.description && (
-          <>
-            <p className="text-sm font-semibold border-t border-border pt-4 mb-2">Item Description</p>
-            <p className="text-sm text-muted-foreground leading-relaxed mb-6">{style.description}</p>
-          </>
-        )}
+        {style.description && <p className="mt-4 text-sm leading-relaxed">{style.description}</p>}
 
-        <div className="rounded-sm border border-border divide-y divide-border mb-6">
-          {style.materials.length > 0 && (
-            <div className="flex items-center justify-between px-4 py-3 text-sm">
-              <span className="text-muted-foreground">Materials</span>
-              <span className="font-medium text-right">{style.materials.join(', ')}</span>
+        {/* A stitched seam separates the outfit from the choices you make about it. */}
+        <div aria-hidden className="my-6 border-t-2 border-dashed border-[hsl(var(--seal))]/50" />
+
+        <StyleOrderPanel styleId={style.id} materials={style.materials} />
+
+        <dl className="mt-8 divide-y divide-border border-y border-border text-sm">
+          {facts.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-4 py-3">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-right font-medium">{value}</dd>
             </div>
-          )}
-          <div className="flex items-center justify-between px-4 py-3 text-sm">
-            <span className="text-muted-foreground">Fabric Details</span>
-            <span className="font-medium">{style.fabric_details ?? 'On request'}</span>
-          </div>
-          <div className="flex items-center justify-between px-4 py-3 text-sm">
-            <span className="text-muted-foreground">Delivery Timeline</span>
-            <span className="font-medium">{style.delivery_timeline ?? '—'}</span>
-          </div>
-          <div className="flex items-center justify-between px-4 py-3 text-sm">
-            <span className="text-muted-foreground">Delivery Cost</span>
-            <span className="font-medium">
-              {style.delivery_cost ? formatNaira(style.delivery_cost) : '—'}
-            </span>
-          </div>
-        </div>
-
-        <AddToBag styleId={style.id} showMeasurements showColor />
+          ))}
+        </dl>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Full refund if you cancel before production begins. <Link href="/terms" className="underline">See terms</Link>
+        </p>
       </div>
     </div>
   );

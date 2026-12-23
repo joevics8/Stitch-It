@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import Script from 'next/script';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
 import { formatNaira, type CartItem } from '@/lib/styles';
 import { lineItemInfo } from '@/lib/cart';
+import { measurementSummary, type MeasurementProfile } from '@/lib/measurements';
 import { LgaSelect } from '@/components/checkout/LgaSelect';
 import { orderKind, NIGERIA_STATES, EXPRESS_DELIVERY_FEE } from '@/lib/orders';
 
@@ -26,7 +27,7 @@ export function CheckoutForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [items, setItems] = useState<CartItem[]>([]);
-  const [profiles, setProfiles] = useState<{ id: string; name: string }[]>([]);
+  const [profiles, setProfiles] = useState<MeasurementProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState('');
   const [state, setState] = useState('');
@@ -53,11 +54,11 @@ export function CheckoutForm() {
     Promise.all([
       supabase.from('cart_items').select('*, styles(*), products(*)').order('created_at', { ascending: false }),
       supabase.auth.getUser(),
-      supabase.from('measurement_profiles').select('id, name').order('created_at', { ascending: false }),
+      supabase.from('measurement_profiles').select('*').order('created_at', { ascending: false }),
     ]).then(([cartRes, userRes, profilesRes]) => {
       setItems((cartRes.data as unknown as CartItem[]) ?? []);
       setEmail(userRes.data.user?.email ?? '');
-      setProfiles((profilesRes.data as { id: string; name: string }[]) ?? []);
+      setProfiles((profilesRes.data as MeasurementProfile[]) ?? []);
       setLoading(false);
     });
   }, []);
@@ -72,14 +73,19 @@ export function CheckoutForm() {
   const missingMeasurement = items.some((i) => i.style_id && !i.measurement_profile_id);
 
   const setItemMeasurement = async (itemId: string, profileId: string) => {
+    const before = items;
+    setError(null);
     setItems((prev) =>
       prev.map((i) => (i.id === itemId ? { ...i, measurement_profile_id: profileId || null } : i))
     );
-    const supabase = createClient();
-    await supabase
+    const { error: saveError } = await createClient()
       .from('cart_items')
       .update({ measurement_profile_id: profileId || null })
       .eq('id', itemId);
+    if (saveError) {
+      setItems(before);
+      setError('Could not change the measurements. That outfit may already be in your bag with them.');
+    }
   };
 
   const handleApplyCoupon = async () => {
@@ -204,8 +210,23 @@ export function CheckoutForm() {
     );
   }
 
+  const field = 'mt-1 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm';
+  const heading = 'font-serif text-lg font-semibold mb-3';
+  const sections = [
+    {
+      title: 'Tailored for you',
+      note: 'Sewn to your measurements. Full refund only if you cancel before production begins.',
+      group: items.filter((i) => i.style_id),
+    },
+    {
+      title: 'From the store',
+      note: 'Ready-made. Can be returned within 24 hours of delivery, in the same condition.',
+      group: items.filter((i) => !i.style_id),
+    },
+  ].filter((section) => section.group.length > 0);
+
   return (
-    <div className="max-w-lg md:max-w-2xl lg:max-w-5xl mx-auto px-4 py-10 pb-32 md:pb-16">
+    <div className="max-w-lg md:max-w-2xl lg:max-w-5xl mx-auto px-4 py-8 pb-32 md:pb-16">
       <Script
         src="https://js.paystack.co/v1/inline.js"
         onLoad={() => setScriptReady(true)}
@@ -214,141 +235,117 @@ export function CheckoutForm() {
         strategy="afterInteractive"
       />
 
-      <h1 className="font-serif text-2xl font-semibold mb-6">
-        {{ tailored: 'Confirm your outfit', store: 'Confirm your order', mixed: 'Confirm your order' }[orderKind(items)]}
-      </h1>
-
-      {error && (
-        <div className="mb-5 flex items-start gap-2 rounded-sm border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      <div className="mb-6 flex items-baseline justify-between gap-3">
+        <h1 className="font-serif text-2xl font-semibold">
+          {{ tailored: 'Confirm your outfit', store: 'Confirm your order', mixed: 'Confirm your order' }[orderKind(items)]}
+        </h1>
+        <Link href="/cart" className="shrink-0 text-sm font-medium text-[hsl(var(--verified))]">
+          Edit bag
+        </Link>
+      </div>
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10 lg:items-start">
       <div>
-      {[
-        {
-          title: 'Tailored for you',
-          note: 'Sewn to your measurements. Full refund only if you cancel before production begins.',
-          group: items.filter((i) => i.style_id),
-        },
-        {
-          title: 'From the store',
-          note: 'Ready-made. Can be returned within 24 hours of delivery, in the same condition.',
-          group: items.filter((i) => !i.style_id),
-        },
-      ]
-        .filter((section) => section.group.length > 0)
-        .map((section) => (
-          <div key={section.title} className="rounded-sm border border-border p-4 mb-6">
-            <p className="text-sm font-semibold">{section.title}</p>
-            <p className="text-xs text-muted-foreground mt-1 mb-3">{section.note}</p>
-            <div className="space-y-2">
-              {section.group.map((item) => {
-                const info = lineItemInfo(item);
-                if (!info) return null;
-                const timeline = item.styles?.delivery_timeline ?? item.products?.delivery_timeline;
-                return (
-                  <div key={item.id} className="flex justify-between text-sm">
-                    <span className="text-muted-foreground min-w-0 pr-2">
-                      {info.name} {item.color && item.color !== 'Default' && `(${item.color})`}
-                      {item.quantity > 1 && ` ×${item.quantity}`}
-                      {timeline && <span className="block text-xs">Delivery: {timeline}</span>}
-                    </span>
-                    <span className="font-medium shrink-0">{formatNaira(info.price * item.quantity)}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-
-      <Link href="/cart" className="-mt-3 mb-6 inline-block text-xs font-medium text-[hsl(var(--verified))]">
-        Edit bag
-      </Link>
-
-      {items.some((i) => i.style_id) && (
-        <div className="mb-6">
-          <p className="text-sm font-semibold mb-2">Measurements for your outfit</p>
+      {sections.map((section) => (
+        <section key={section.title} className="mb-8">
+          <h2 className="font-serif text-lg font-semibold">{section.title}</h2>
+          <p className="mt-1 mb-3 text-xs text-muted-foreground">{section.note}</p>
           <div className="space-y-3">
-            {items
-              .filter((i) => i.style_id)
-              .map((item) => (
-                <div key={item.id}>
-                  <Label className="text-xs">
-                    {item.styles?.name}
-                    {item.color ? ` (${item.color})` : ''}
-                  </Label>
-                  {profiles.length === 0 ? (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      No saved measurements yet.{' '}
-                      <Link href="/measure" className="text-[hsl(var(--verified))] font-medium">
-                        Get measured first &rarr;
-                      </Link>
-                    </p>
-                  ) : (
-                    <select
-                      value={item.measurement_profile_id ?? ''}
-                      onChange={(e) => setItemMeasurement(item.id, e.target.value)}
-                      className="mt-1 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
-                    >
-                      <option value="">Select measurements</option>
-                      {profiles.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  {item.customization_notes && (
-                    <p className="text-xs text-muted-foreground mt-1">{item.customization_notes}</p>
+            {section.group.map((item) => {
+              const info = lineItemInfo(item);
+              if (!info) return null;
+              const timeline = item.styles?.delivery_timeline ?? item.products?.delivery_timeline;
+              const chosen = profiles.find((p) => p.id === item.measurement_profile_id);
+              return (
+                <div key={item.id} className="rounded-lg border border-border bg-white p-3">
+                  <div className="flex gap-3">
+                    <div className="h-24 w-20 shrink-0 overflow-hidden rounded-md bg-muted">
+                      {info.image && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={info.image} alt="" className="h-full w-full object-cover" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1 text-sm">
+                      <p className="font-medium leading-snug">{info.name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {item.color && item.color !== 'Default' ? item.color : 'Colour as pictured'}
+                        {item.quantity > 1 && `, quantity ${item.quantity}`}
+                      </p>
+                      {item.customization_notes && (
+                        <p className="text-xs text-muted-foreground">{item.customization_notes}</p>
+                      )}
+                      {timeline && <p className="text-xs text-muted-foreground">Delivery: {timeline}</p>}
+                      <p className="mt-1 font-semibold">{formatNaira(info.price * item.quantity)}</p>
+                    </div>
+                  </div>
+
+                  {item.style_id && (
+                    <div className="mt-3 border-t-2 border-dashed border-[hsl(var(--seal))]/40 pt-3">
+                      {profiles.length === 0 ? (
+                        <Link href="/measurements" className="text-sm font-medium text-[hsl(var(--verified))]">
+                          Add your measurements
+                        </Link>
+                      ) : (
+                        <label className="block text-xs font-medium">
+                          Sewing to
+                          <select
+                            value={item.measurement_profile_id ?? ''}
+                            onChange={(e) => setItemMeasurement(item.id, e.target.value)}
+                            className={field}
+                          >
+                            <option value="">Select measurements</option>
+                            {profiles.map((p) => (
+                              <option key={p.id} value={p.id}>{p.name}</option>
+                            ))}
+                          </select>
+                          {chosen && (
+                            <span className="mt-1 block font-normal text-muted-foreground">
+                              {measurementSummary(chosen)}
+                            </span>
+                          )}
+                        </label>
+                      )}
+                    </div>
                   )}
                 </div>
-              ))}
+              );
+            })}
           </div>
-        </div>
-      )}
+        </section>
+      ))}
 
-      <div className="space-y-4 mb-6">
-        <p className="text-sm font-semibold">Delivery Address</p>
-        <div>
-          <Label className="text-xs">State</Label>
+      <section className="mb-8 space-y-4">
+        <h2 className={heading}>Where should it go?</h2>
+        <label className="block text-xs font-medium">
+          State
           <select
             value={state}
             onChange={(e) => {
               setState(e.target.value);
               setLga(''); // the old area may not be in the new state
             }}
-            className="mt-1 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
+            className={field}
           >
             <option value="">Select State</option>
             {NIGERIA_STATES.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <Label className="text-xs">LGA / Area</Label>
-            <LgaSelect key={state} state={state} value={lga} onChange={setLga} />
-          </div>
-          <div>
-            <Label className="text-xs">Town</Label>
-            <Input value={town} onChange={(e) => setTown(e.target.value)} placeholder="Type in town" className="mt-1" />
-          </div>
-        </div>
+        </label>
         <div>
-          <Label className="text-xs">Address</Label>
-          <textarea
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            rows={2}
-            className="mt-1 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm"
-          />
+          <Label className="text-xs">LGA / Area</Label>
+          <LgaSelect key={state} state={state} value={lga} onChange={setLga} />
         </div>
-        <div>
-          <Label className="text-xs">Phone number (for delivery)</Label>
+        <label className="block text-xs font-medium">
+          Town
+          <Input value={town} onChange={(e) => setTown(e.target.value)} placeholder="Type in town" className="mt-1" />
+        </label>
+        <label className="block text-xs font-medium">
+          Street address
+          <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={2} className={field} />
+        </label>
+        <label className="block text-xs font-medium">
+          Phone number for delivery
           <Input
             type="tel"
             inputMode="tel"
@@ -357,14 +354,37 @@ export function CheckoutForm() {
             placeholder="e.g. 0803 123 4567"
             className="mt-1"
           />
-        </div>
-        {hasStyle && (
-          <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={express} onChange={(e) => setExpress(e.target.checked)} />
-          Express sewing and delivery (1 week) — +{formatNaira(EXPRESS_DELIVERY_FEE)}
         </label>
-        )}
-      </div>
+      </section>
+
+      {hasStyle && (
+        <fieldset className="mb-8">
+          <legend className={heading}>How soon?</legend>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { value: false, title: 'Standard', detail: 'No extra fee' },
+              { value: true, title: 'Express, 1 week', detail: `+${formatNaira(EXPRESS_DELIVERY_FEE)}` },
+            ].map((option) => (
+              <label
+                key={option.title}
+                className={`cursor-pointer rounded-lg border p-3 text-sm ${
+                  express === option.value ? 'border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/5' : 'border-border'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="speed"
+                  className="sr-only peer"
+                  checked={express === option.value}
+                  onChange={() => setExpress(option.value)}
+                />
+                <span className="block rounded-sm font-medium peer-focus-visible:underline">{option.title}</span>
+                <span className="block text-xs text-muted-foreground">{option.detail}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       </div>
 
@@ -422,9 +442,13 @@ export function CheckoutForm() {
         </div>
       </div>
 
-      <Button className="w-full" disabled={busy} onClick={handlePlaceOrder}>
+      {error && (
+        <p role="alert" className="mb-3 text-sm text-[hsl(var(--rust))]">{error}</p>
+      )}
+
+      <Button className="h-12 w-full" disabled={busy} onClick={handlePlaceOrder}>
         {busy && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-        {busy ? 'Processing…' : 'Place Order'}
+        {busy ? 'Processing…' : `Pay ${formatNaira(total)}`}
       </Button>
       </div>
       </div>

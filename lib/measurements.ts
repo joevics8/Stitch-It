@@ -40,3 +40,13 @@ export const MEASUREMENT_FIELDS: { key: keyof MeasurementProfile; label: string 
   { key: 'rise', label: 'Rise' },
   { key: 'thigh', label: 'Thigh' },
 ];
+
+/** "Chest 96 · Waist 80 · Hip 98 cm": enough to tell saved profiles apart. */
+export function measurementSummary(p: MeasurementProfile): string {
+  const parts = [
+    p.chest_bust && `Chest ${p.chest_bust}`,
+    p.waist && `Waist ${p.waist}`,
+    p.hip && `Hip ${p.hip}`,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(', ')} ${p.unit}` : 'No chest, waist or hip recorded';
+}

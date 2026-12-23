@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Loader2, ShoppingBag, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Loader2, ShoppingBag, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/client';
+import { AddedToBag } from '@/components/cart/AddedToBag';
+import { addBagLine } from '@/lib/add-to-bag';
 
 const COLORS = ['Default', 'Black', 'Blue', 'Red', 'Green', 'Purple', 'Yellow', 'Grey'];
 
@@ -74,47 +76,20 @@ export function AddToBag({
 
     const note = size ? `Size: ${size}` : null;
 
-    const matchColumn = styleId ? 'style_id' : 'product_id';
-    const matchValue = styleId ?? productId;
-
-    let lookup = supabase
-      .from('cart_items')
-      .select('id, quantity')
-      .eq('user_id', user.id)
-      .eq(matchColumn, matchValue!)
-      .eq('color', color);
-    lookup = note ? lookup.eq('customization_notes', note) : lookup.is('customization_notes', null);
-    if (styleId) {
-      lookup = measurementProfileId
-        ? lookup.eq('measurement_profile_id', measurementProfileId)
-        : lookup.is('measurement_profile_id', null);
-    }
-    const { data: matches } = await lookup.limit(1);
-    const existing = matches?.[0];
-
-    const result = existing
-      ? await supabase
-          .from('cart_items')
-          .update({ quantity: existing.quantity + 1 })
-          .eq('id', existing.id)
-      : await supabase.from('cart_items').insert({
-          user_id: user.id,
-          style_id: styleId ?? null,
-          product_id: productId ?? null,
-          measurement_profile_id: measurementProfileId || null,
-          customization_notes: note,
-          color,
-          quantity: 1,
-        });
+    const ok = await addBagLine(
+      supabase,
+      { userId: user.id, styleId, productId, color, notes: note, measurementProfileId },
+      !redirectToBag
+    );
 
     setBusy(false);
-    if (result.error) {
+    if (!ok) {
       setError('Could not add this to your bag. Please try again.');
       return;
     }
 
     if (redirectToBag) {
-      router.push('/cart');
+      router.push('/checkout');
     } else {
       setAdded(true);
     }
@@ -137,7 +112,10 @@ export function AddToBag({
               <button
                 key={sz}
                 type="button"
-                onClick={() => setSize(sz)}
+                onClick={() => {
+                  setSize(sz);
+                  setAdded(false);
+                }}
                 className={`min-w-[2.75rem] text-xs font-medium px-3 py-1.5 rounded-sm border transition-colors ${
                   size === sz
                     ? 'border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))]'
@@ -161,7 +139,10 @@ export function AddToBag({
               <button
                 key={c}
                 type="button"
-                onClick={() => setColor(c)}
+                onClick={() => {
+                  setColor(c);
+                  setAdded(false);
+                }}
                 className={`text-xs font-medium px-3 py-1.5 rounded-sm border transition-colors ${
                   color === c
                     ? 'border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))]'
@@ -196,10 +177,7 @@ export function AddToBag({
       )}
 
       {added ? (
-        <div className="flex items-center gap-2 rounded-sm border border-[hsl(var(--verified))] bg-[hsl(var(--verified))]/5 p-3 text-sm text-[hsl(var(--verified))]">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          Added to your bag
-        </div>
+        <AddedToBag onAddAnother={() => setAdded(false)} />
       ) : (
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1" disabled={busy} onClick={() => addToBag(false)}>
