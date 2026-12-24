@@ -1,3 +1,5 @@
+import { WhatsAppButton } from '@/components/WhatsAppButton';
+import Link from 'next/link';
 import { DEFAULT_PRODUCT_DELIVERY_COST } from '@/lib/cart';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -21,7 +23,15 @@ async function getProduct(id: string): Promise<Product | null> {
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const product = await getProduct(params.id);
-  return { title: product?.name ?? 'Product Details' };
+  if (!product) return { title: 'Product Details' };
+  const description = `Shop: ${formatNaira(product.price)} at Stitch-It.`;
+  const images = product.images.filter((url) => url.startsWith('http')).slice(0, 1);
+  return {
+    title: product.name,
+    description,
+    openGraph: { title: product.name, description, ...(images.length && { images }) },
+    twitter: { card: 'summary_large_image', title: product.name, description, ...(images.length && { images }) },
+  };
 }
 
 function Section({ title, children, open = false }: { title: string; children: React.ReactNode; open?: boolean }) {
@@ -120,6 +130,14 @@ export default async function ProductDetailsPage({ params }: { params: { id: str
           )}
         </div>
 
+        {product.sizes.length > 0 && (
+          <Section title="Which size should I pick?">
+            {product.size_guide && <p className="mb-2 whitespace-pre-line">{product.size_guide}</p>}
+            <Link href="/measurements" className="underline">Check your saved measurements</Link>
+            <WhatsAppButton label="Ask us about sizing" text={`Hello, which size of "${product.name}" should I pick?`} />
+          </Section>
+        )}
+
         {/* Ratings & reviews */}
         <section className="mt-8">
           <h2 className="font-serif text-lg font-semibold">Product Rating &amp; Reviews</h2>
@@ -149,6 +167,15 @@ export default async function ProductDetailsPage({ params }: { params: { id: str
                 </div>
                 {r.title && <p className="mt-2 text-sm font-semibold">{r.title}</p>}
                 {r.body && <p className="mt-1 text-sm text-muted-foreground">{r.body}</p>}
+                {r.image_path && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={supabase.storage.from('review-photos').getPublicUrl(r.image_path).data.publicUrl}
+                    alt={`Photo from ${r.author_name}`}
+                    loading="lazy"
+                    className="mt-2 h-32 w-32 rounded-lg object-cover"
+                  />
+                )}
                 <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                   <span>by {r.author_name}</span>
                   {r.verified_purchase && (
@@ -162,7 +189,7 @@ export default async function ProductDetailsPage({ params }: { params: { id: str
           </div>
 
           <div className="mt-4">
-            <ReviewForm productId={product.id} />
+            <div id="review" className="scroll-mt-24"><ReviewForm productId={product.id} /></div>
           </div>
         </section>
 

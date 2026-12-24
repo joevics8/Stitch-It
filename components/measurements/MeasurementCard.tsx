@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Pencil, Trash2, Loader2, Scissors } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import type { MeasurementProfile } from '@/lib/measurements';
+import { measurementSummary, type MeasurementProfile } from '@/lib/measurements';
 
 function formatDate(iso: string) {
   const d = new Date(iso);
@@ -44,6 +44,7 @@ export function MeasurementCard({ profile }: { profile: MeasurementProfile }) {
       <div>
         <p className="font-semibold">{profile.name}</p>
         <p className="text-xs text-muted-foreground mt-1">{formatDate(profile.created_at)}</p>
+        <p className="text-xs mt-1">{measurementSummary(profile)}</p>
       </div>
       <div className="flex items-center gap-4">
         <Link

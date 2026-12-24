@@ -75,3 +75,9 @@ export const BULK_CATEGORIES: Partial<Record<Style['category'], { service: strin
 export function formatNaira(amount: number): string {
   return `₦${amount.toLocaleString('en-NG')}`;
 }
+
+export const FITS = ['Slim', 'Regular', 'Loose'] as const;
+
+/** What the tailor reads on the order, e.g. "Material: Lace; Fit: Slim". */
+export const styleNotes = (material: string, fit: string) =>
+  [material && `Material: ${material}`, `Fit: ${fit}`].filter(Boolean).join('; ');

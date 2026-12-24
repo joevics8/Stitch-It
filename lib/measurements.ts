@@ -50,3 +50,18 @@ export function measurementSummary(p: MeasurementProfile): string {
   ].filter(Boolean);
   return parts.length ? `${parts.join(', ')} ${p.unit}` : 'No chest, waist or hip recorded';
 }
+
+// Very wide adult-and-child ranges in cm: outside these is almost always a typo or wrong unit.
+const USUAL_CM: Partial<Record<keyof MeasurementProfile, [number, number]>> = {
+  body_height: [70, 215], neck: [20, 55], shoulder_width: [20, 65], chest_bust: [45, 160],
+  waist: [40, 160], hip: [45, 170], arm_length: [20, 85], inseam: [20, 100], thigh: [25, 90],
+};
+
+/** Labels of values worth a second look. Empty when everything looks normal. */
+export function unusualFields(values: Record<string, string>, unit: 'cm' | 'in'): string[] {
+  return MEASUREMENT_FIELDS.filter((f) => {
+    const range = USUAL_CM[f.key];
+    const cm = Number(values[f.key]) * (unit === 'in' ? 2.54 : 1);
+    return range && values[f.key] !== '' && (cm < range[0] || cm > range[1]);
+  }).map((f) => f.label);
+}

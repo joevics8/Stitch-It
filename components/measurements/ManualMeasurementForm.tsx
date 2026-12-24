@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
-import { MEASUREMENT_FIELDS, type MeasurementProfile } from '@/lib/measurements';
+import { unusualFields, MEASUREMENT_FIELDS, type MeasurementProfile } from '@/lib/measurements';
 
 type FormValues = { name: string } & Record<string, string>;
 
@@ -28,6 +28,7 @@ export function ManualMeasurementForm() {
   const [loading, setLoading] = useState(!!editId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState('');
 
   useEffect(() => {
     if (!editId) return;
@@ -97,6 +98,13 @@ export function ManualMeasurementForm() {
       return;
     }
     setSaving(true);
+    const odd = unusualFields(values, unit);
+    const signature = JSON.stringify([values, unit]);
+    if (odd.length && confirmed !== signature) {
+      setConfirmed(signature);
+      setError(`Please check: ${odd.join(', ')} looks unusual. If it is correct, press save again.`);
+      return;
+    }
     setError(null);
 
     const supabase = createClient();

@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { compressImageFile } from '@/lib/image-compression';
 import { createClient } from '@/lib/supabase/client';
 
 export function ReviewForm({ productId }: { productId: string }) {
   const router = useRouter();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
   const [rating, setRating] = useState(0);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -34,12 +36,25 @@ export function ReviewForm({ productId }: { productId: string }) {
       setBusy(false);
       return setError('Please sign in to leave a review.');
     }
+    let imagePath: string | null = null;
+    if (photo) {
+      try {
+        const file = await compressImageFile(photo, { maxDimension: 1200 });
+        imagePath = `${data.user.id}/${crypto.randomUUID()}.${file.type.split('/')[1]}`;
+        const { error: uploadError } = await supabase.storage.from('review-photos').upload(imagePath, file);
+        if (uploadError) throw uploadError;
+      } catch {
+        setBusy(false);
+        return setError('We couldn’t upload that photo. Try a JPG or PNG, or post without it.');
+      }
+    }
     const { error: insertError } = await supabase.from('product_reviews').insert({
       product_id: productId,
       user_id: data.user.id,
       rating,
       title: title.trim() || null,
       body: body.trim() || null,
+      image_path: imagePath,
     });
     setBusy(false);
     if (insertError) {
@@ -92,6 +107,10 @@ export function ReviewForm({ productId }: { productId: string }) {
         placeholder="Tell others what you think (optional)"
         className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm"
       />
+      <label className="block text-xs font-medium">
+        Add a photo (optional, shown publicly)
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-xs" />
+      </label>
       {error && <p role="alert" className="text-sm text-[hsl(var(--rust))]">{error}</p>}
       <Button type="submit" disabled={busy}>
         {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

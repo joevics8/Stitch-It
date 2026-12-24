@@ -31,6 +31,7 @@ export function ProductForm({ product }: Props) {
   const [price, setPrice] = useState(product?.price?.toString() ?? '');
   const [compareAtPrice, setCompareAtPrice] = useState(product?.compare_at_price?.toString() ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
+  const [sizeGuide, setSizeGuide] = useState(product?.size_guide ?? '');
   const [brief, setBrief] = useState(product?.brief ?? '');
   const [sizes, setSizes] = useState((product?.sizes ?? []).join(', '));
   const [colors, setColors] = useState((product?.colors ?? []).join(', '));
@@ -74,6 +75,7 @@ export function ProductForm({ product }: Props) {
         compare_at_price: compareNum,
         description: description.trim() || null,
         brief: brief.trim() || null,
+        size_guide: sizeGuide.trim() || null,
         sizes: splitList(sizes),
         colors: splitList(colors),
         delivery_cost: deliveryNum,
@@ -192,6 +194,11 @@ export function ProductForm({ product }: Props) {
           <Label htmlFor="deliveryTimeline" className="text-sm font-semibold">Delivery timeline</Label>
           <Input id="deliveryTimeline" value={deliveryTimeline} onChange={(e) => setDeliveryTimeline(e.target.value)} placeholder="3–5 working days" className="mt-1.5" />
         </div>
+      </div>
+
+      <div>
+        <Label htmlFor="sizeGuide" className="text-sm font-semibold">Size guide (optional)</Label>
+        <textarea id="sizeGuide" value={sizeGuide} onChange={(e) => setSizeGuide(e.target.value)} rows={3} placeholder="e.g. M fits waist 76–84 cm" className="mt-1.5 w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm" />
       </div>
 
       <div>

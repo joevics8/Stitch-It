@@ -66,6 +66,9 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               {item.name} {item.color && item.color !== 'Default' && `(${item.color})`}
               {item.quantity > 1 && ` ×${item.quantity}`}
               <span className="block text-xs">{item.style_id ? 'Tailored to your measurements' : 'Store item'}</span>
+              {order.status === 'delivered' && item.product_id && (
+                <Link href={`/shop/${item.product_id}#review`} className="block text-xs underline">Review this item</Link>
+              )}
             </span>
             <span className="font-medium">{formatNaira(item.price * item.quantity)}</span>
           </div>

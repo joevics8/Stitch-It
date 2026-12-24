@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
 import { formatNaira, type Style } from '@/lib/styles';
 import { EXPRESS_DELIVERY_FEE } from '@/lib/orders';
+import { FITS, styleNotes } from '@/lib/styles';
 
 const COLORS = ['Default', 'Black', 'Blue', 'Red', 'Green', 'Purple', 'Yellow', 'Grey'];
 
@@ -25,6 +26,7 @@ interface Props {
 
 export function CustomizeForm({ style, initialMeasurementProfile, allMeasurementProfiles }: Props) {
   const router = useRouter();
+  const [fit, setFit] = useState<string>('Regular');
   const [material, setMaterial] = useState(style.materials[0] ?? '');
   const [color, setColor] = useState('Default');
   const [measurementProfileId, setMeasurementProfileId] = useState(initialMeasurementProfile?.id ?? '');
@@ -47,7 +49,7 @@ export function CustomizeForm({ style, initialMeasurementProfile, allMeasurement
         return;
       }
 
-      const notes = material ? `Material: ${material}` : null;
+      const notes = styleNotes(material, fit);
 
       // Same style, colour, material and measurements is already in the bag: don't add it twice.
       // Anything different is a separate item, so earlier choices are never overwritten.
@@ -110,6 +112,13 @@ export function CustomizeForm({ style, initialMeasurementProfile, allMeasurement
           <span>{error}</span>
         </div>
       )}
+
+      <label className="block text-sm font-semibold mb-4">
+        Fit
+        <select value={fit} onChange={(e) => setFit(e.target.value)} className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm font-normal">
+          {FITS.map((f) => <option key={f}>{f}</option>)}
+        </select>
+      </label>
 
       {style.materials.length > 0 && (
         <div className="mb-6">

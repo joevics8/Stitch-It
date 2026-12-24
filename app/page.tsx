@@ -11,7 +11,7 @@ import { createClient } from '@/lib/supabase/server';
 import { StyleCard } from '@/components/styles/StyleCard';
 import { CategoryTile } from '@/components/home/CategoryTile';
 import { CLOTHING_TYPES } from '@/lib/clothing-types';
-import type { Style } from '@/lib/styles';
+import { formatNaira, type Style } from '@/lib/styles';
 
 export const metadata: Metadata = {
   title: 'Stitch-It — Get Measured, Get Styled',
@@ -53,7 +53,7 @@ const RIGHT: CategoryCard[] = [
 ];
 
 const STEPS = [
-  { icon: Ruler, title: 'Enter your height', desc: 'Used to scale every other measurement accurately.' },
+  { icon: Ruler, title: 'Enter your height', desc: 'Type it, or measure it from a photo with a sheet of A4.' },
   { icon: Camera, title: 'Take two photos', desc: 'Front and side, in fitted clothing. A timer lets you shoot solo.' },
   { icon: Sparkles, title: 'Get measured', desc: 'Chest, waist, hip, sleeve, inseam and more — editable.' },
   { icon: Scissors, title: 'Pick a style', desc: 'Choose fabric and colour. We sew it to your numbers.' },
@@ -62,6 +62,24 @@ const STEPS = [
 export const revalidate = 300;
 
 /** Newest active styles, plus the newest cover image for each of the four category cards. */
+interface HomeReview { id: string; product_id: string; rating: number; body: string; author_name: string }
+
+/** Real reviews from verified buyers only, and the cheapest outfit on sale. */
+async function getTrustData(): Promise<{ lowestPrice: number | null; reviews: HomeReview[] }> {
+  try {
+    const supabase = createClient();
+    const [price, reviews] = await Promise.all([
+      supabase.from('styles').select('price').eq('is_active', true).gt('price', 0).order('price').limit(1),
+      supabase.from('product_reviews').select('id, product_id, rating, body, author_name')
+        .eq('verified_purchase', true).gte('rating', 4).not('body', 'is', null)
+        .order('created_at', { ascending: false }).limit(3),
+    ]);
+    return { lowestPrice: price.data?.[0]?.price ?? null, reviews: (reviews.data ?? []) as HomeReview[] };
+  } catch {
+    return { lowestPrice: null, reviews: [] };
+  }
+}
+
 async function getHomeData(): Promise<{ latest: Style[]; covers: Partial<Record<CardKey, string>> }> {
   try {
     const supabase = createClient();
@@ -92,7 +110,7 @@ async function getHomeData(): Promise<{ latest: Style[]; covers: Partial<Record<
 }
 
 export default async function HomePage() {
-  const { latest, covers } = await getHomeData();
+  const [{ latest, covers }, { lowestPrice, reviews }] = await Promise.all([getHomeData(), getTrustData()]);
 
   return (
     <div>
@@ -202,7 +220,7 @@ export default async function HomePage() {
           <div className="flex-1 p-4">
             <p className="font-serif text-lg font-semibold">Upload Your Style</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Do you have a specific style you want to sew? Upload it and we&rsquo;ll generate an invoice for you.
+              Do you have a specific style you want to sew? Upload it, then pay our quote under My Style Requests.
             </p>
           </div>
           <Link
@@ -214,6 +232,27 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
+
+      {(lowestPrice || reviews.length > 0) && (
+        <section className="max-w-5xl mx-auto px-4 pb-8 text-center">
+          {lowestPrice && (
+            <p className="text-sm font-medium">
+              Outfits from {formatNaira(lowestPrice)}. Each style shows its delivery time.
+            </p>
+          )}
+          {reviews.length > 0 && (
+            <div className="mt-5 grid gap-3 text-left md:grid-cols-3">
+              {reviews.map((r) => (
+                <Link key={r.id} href={`/shop/${r.product_id}`} className="rounded-xl border border-border bg-white p-4">
+                  <p aria-label={`${r.rating} out of 5`} className="text-[#E0A82E]">{'★'.repeat(r.rating)}</p>
+                  <p className="mt-1 text-sm line-clamp-3">{r.body}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{r.author_name}, verified buyer</p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Latest styles */}
       {latest.length > 0 && (
@@ -255,7 +294,7 @@ export default async function HomePage() {
             href="/measure"
             className="flex items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold py-3.5 text-sm hover:opacity-90 transition-opacity"
           >
-            <Camera className="h-4 w-4" /> Measure with phone
+            <Camera className="h-4 w-4" /> Get measured
           </Link>
           <Link
             href="/measurements/manual"

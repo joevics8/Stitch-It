@@ -18,7 +18,15 @@ async function getStyle(id: string): Promise<Style | null> {
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const style = await getStyle(params.id);
-  return { title: style?.name ?? 'Style Details' };
+  if (!style) return { title: 'Style Details' };
+  const description = `Made to measure: ${formatNaira(style.price)} at Stitch-It.`;
+  const images = style.images.filter((url) => url.startsWith('http')).slice(0, 1);
+  return {
+    title: style.name,
+    description,
+    openGraph: { title: style.name, description, ...(images.length && { images }) },
+    twitter: { card: 'summary_large_image', title: style.name, description, ...(images.length && { images }) },
+  };
 }
 
 export default async function StyleDetailsPage({ params }: { params: { id: string } }) {

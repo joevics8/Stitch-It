@@ -1,4 +1,5 @@
 export interface Product {
+  size_guide?: string | null;
   id: string;
   name: string;
   category: 'bags' | 'watches' | 'fabrics' | 'belts' | 'shoes' | 'jewelry';
@@ -44,6 +45,7 @@ export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 ];
 
 export interface ProductReview {
+  image_path?: string | null;
   id: string;
   product_id: string;
   user_id: string;

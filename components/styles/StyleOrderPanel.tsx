@@ -7,6 +7,7 @@ import { Loader2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AddedToBag } from '@/components/cart/AddedToBag';
 import { createClient } from '@/lib/supabase/client';
+import { FITS, styleNotes } from '@/lib/styles';
 import { addBagLine } from '@/lib/add-to-bag';
 import { measurementSummary, type MeasurementProfile } from '@/lib/measurements';
 
@@ -33,6 +34,7 @@ export function StyleOrderPanel({ styleId, materials }: { styleId: string; mater
   const [profileId, setProfileId] = useState('');
   const [material, setMaterial] = useState(materials[0] ?? '');
   const [color, setColor] = useState('Default');
+  const [fit, setFit] = useState<string>('Regular');
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export function StyleOrderPanel({ styleId, materials }: { styleId: string; mater
     }
     const ok = await addBagLine(
       supabase,
-      { userId: user.id, styleId, color, notes: material ? `Material: ${material}` : null, measurementProfileId: profileId },
+      { userId: user.id, styleId, color, notes: styleNotes(material, fit), measurementProfileId: profileId },
       !buyNow
     );
     if (!ok) {
@@ -139,6 +141,17 @@ export function StyleOrderPanel({ styleId, materials }: { styleId: string; mater
           </div>
         </fieldset>
       )}
+
+      <fieldset>
+        <legend className="font-serif text-lg font-semibold">Fit</legend>
+        <div className="mt-3 flex gap-2">
+          {FITS.map((f) => (
+            <button key={f} type="button" aria-pressed={fit === f} onClick={() => choose(setFit, f)} className={chip(fit === f)}>
+              {f}
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
       <fieldset>
         <legend className="font-serif text-lg font-semibold">
