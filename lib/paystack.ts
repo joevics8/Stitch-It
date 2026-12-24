@@ -43,10 +43,11 @@ export async function settleOrderAsPaid(
     .update({ payment_status: 'paid', status: 'processing' })
     .eq('id', order.id)
     .neq('payment_status', 'paid')
-    .select('created_at');
+    .select('created_at, items');
   if (error) return { ok: false, error: error.message };
   const paid = data?.[0];
-  if (paid) {
+  // A paid quote must not empty the bag.
+  if (paid && !(paid.items as { quote?: boolean }[])?.some((i) => i.quote)) {
     await admin.from('cart_items').delete().eq('user_id', order.user_id).lte('created_at', paid.created_at);
   }
   return { ok: true };

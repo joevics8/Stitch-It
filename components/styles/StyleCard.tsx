@@ -1,7 +1,7 @@
 'use client';
 
+import { FavoriteButton } from '@/components/styles/FavoriteButton';
 import Link from 'next/link';
-import { Heart } from 'lucide-react';
 import type { Style } from '@/lib/styles';
 import { formatNaira } from '@/lib/styles';
 
@@ -16,13 +16,7 @@ export function StyleCard({ style, href }: { style: Style; href?: string }) {
             New
           </span>
         )}
-        <button
-          aria-label="Save to favorites"
-          onClick={(e) => e.preventDefault()}
-          className="absolute top-2 right-2 z-10 h-8 w-8 rounded-full bg-white/90 flex items-center justify-center"
-        >
-          <Heart className="h-4 w-4" />
-        </button>
+        <FavoriteButton styleId={style.id} className="absolute top-2 right-2 z-10 h-8 w-8 rounded-full bg-white/90 text-[hsl(var(--ink))] flex items-center justify-center" />
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

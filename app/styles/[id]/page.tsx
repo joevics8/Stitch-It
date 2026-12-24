@@ -1,3 +1,5 @@
+import { WhatsAppButton } from '@/components/WhatsAppButton';
+import { FavoriteButton } from '@/components/styles/FavoriteButton';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -37,7 +39,10 @@ export default async function StyleDetailsPage({ params }: { params: { id: strin
       </div>
 
       <div className="px-4 pt-5 md:px-0 md:pt-0">
-        <h1 className="font-serif text-2xl font-semibold leading-tight">{style.name}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="font-serif text-2xl font-semibold leading-tight">{style.name}</h1>
+          <FavoriteButton styleId={style.id} className="h-10 w-10 shrink-0 rounded-full border border-border flex items-center justify-center" />
+        </div>
         <p className="mt-2 flex items-baseline gap-3">
           <span className="text-2xl font-semibold">{formatNaira(style.price)}</span>
           {onSale && (
@@ -54,6 +59,7 @@ export default async function StyleDetailsPage({ params }: { params: { id: strin
         <div aria-hidden className="my-6 border-t-2 border-dashed border-[hsl(var(--seal))]/50" />
 
         <StyleOrderPanel styleId={style.id} materials={style.materials} />
+        <WhatsAppButton text={`Hello, I have a question about the style "${style.name}".`} />
 
         <dl className="mt-8 divide-y divide-border border-y border-border text-sm">
           {facts.map(([label, value]) => (

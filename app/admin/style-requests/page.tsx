@@ -1,3 +1,4 @@
+import { QuoteForm } from '@/components/admin/QuoteForm';
 import { RequestStatusSelect } from '@/components/admin/RequestStatusSelect';
 import { createClient } from '@/lib/supabase/server';
 
@@ -31,7 +32,7 @@ export default async function AdminStyleRequestsPage() {
     .select('*')
     .order('created_at', { ascending: false });
 
-  const rows = (data ?? []) as StyleRequestRow[];
+  const rows = (data ?? []) as (StyleRequestRow & { quote_amount?: number | null; quote_note?: string | null })[];
 
   const requests = await Promise.all(
     rows.map(async (r) => {
@@ -87,6 +88,7 @@ export default async function AdminStyleRequestsPage() {
                     </>
                   )}
                 </p>
+                <QuoteForm requestId={r.id} amount={r.quote_amount ?? null} note={r.quote_note ?? null} />
               </div>
             </div>
           ))}

@@ -1,3 +1,4 @@
+import { deliveryFeeFor, toStateFees } from '@/lib/delivery';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -143,7 +144,13 @@ export async function POST(req: NextRequest) {
   }
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const deliveryFee = Math.max(...cartItems.map((c) => lineItemInfo(c)?.deliveryCost ?? 0), 0);
+  const { data: feeRows, error: feeError } = await supabase.from('delivery_fees').select('state, fee');
+  if (feeError) return NextResponse.json({ error: 'Could not work out delivery. Please try again.' }, { status: 500 });
+  const deliveryFee = deliveryFeeFor(
+    Math.max(...cartItems.map((c) => lineItemInfo(c)?.deliveryCost ?? 0), 0),
+    toStateFees(feeRows),
+    deliveryState
+  );
   // Express speeds up sewing, so it only applies when the bag has a tailored item.
   const isExpress = !!expressDelivery && styleItems.length > 0;
   const expressFee = isExpress ? EXPRESS_DELIVERY_FEE : 0;

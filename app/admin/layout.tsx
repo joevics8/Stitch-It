@@ -35,6 +35,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/admin/orders" className="hover:text-[hsl(var(--seal))] transition-colors">
               Orders
             </Link>
+            <Link href="/admin/delivery" className="hover:text-[hsl(var(--seal))] transition-colors">
+              Delivery
+            </Link>
             <Link href="/admin/coupons" className="hover:text-[hsl(var(--seal))] transition-colors">
               Coupons
             </Link>

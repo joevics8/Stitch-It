@@ -1,5 +1,6 @@
 'use client';
 
+import { deliveryFeeFor, toStateFees, type StateFees } from '@/lib/delivery';
 import { useEffect, useState } from 'react';
 import Script from 'next/script';
 import Link from 'next/link';
@@ -30,6 +31,10 @@ export function CheckoutForm() {
   const [profiles, setProfiles] = useState<MeasurementProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState('');
+  const [stateFees, setStateFees] = useState<StateFees>({});
+  useEffect(() => {
+    createClient().from('delivery_fees').select('state, fee').then(({ data }) => setStateFees(toStateFees(data)));
+  }, []);
   const [state, setState] = useState('');
   const [lga, setLga] = useState('');
   const [town, setTown] = useState('');
@@ -64,7 +69,7 @@ export function CheckoutForm() {
   }, []);
 
   const subtotal = items.reduce((sum, item) => sum + (lineItemInfo(item)?.price ?? 0) * item.quantity, 0);
-  const deliveryFee = Math.max(...items.map((i) => lineItemInfo(i)?.deliveryCost ?? 0), 0);
+  const deliveryFee = deliveryFeeFor(Math.max(...items.map((i) => lineItemInfo(i)?.deliveryCost ?? 0), 0), stateFees, state);
   const hasStyle = items.some((i) => i.style_id);
   const isExpress = express && hasStyle;
   const expressFee = isExpress ? EXPRESS_DELIVERY_FEE : 0;

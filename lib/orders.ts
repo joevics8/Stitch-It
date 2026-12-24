@@ -9,6 +9,8 @@ export interface MeasurementSnapshot {
 }
 
 export interface OrderItem {
+  /** A paid custom-style quote: it never came from the bag. */
+  quote?: boolean;
   style_id: string | null;
   product_id: string | null;
   name: string;

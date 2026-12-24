@@ -125,6 +125,20 @@ export function LoginForm({ redirectTo = '/measurements' }: { redirectTo?: strin
               className="mt-1.5"
             />
           </div>
+          {/* Needs custom email (SMTP) in Supabase, so it stays off until that is set up. */}
+          {process.env.NEXT_PUBLIC_PASSWORD_RESET_ENABLED === 'true' && (
+            <button
+              type="button"
+              className="text-xs underline"
+              onClick={async () => {
+                if (!email) return alert('Type your email first.');
+                const { error } = await createClient().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/password` });
+                alert(error ? error.message : 'Check your email for the reset link.');
+              }}
+            >
+              Forgot password?
+            </button>
+          )}
           <Button type="submit" className="w-full" disabled={busy}>
             {busy && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
             {mode === 'sign-in' ? 'Sign in' : 'Create account'}

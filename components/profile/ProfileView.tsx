@@ -1,5 +1,6 @@
 'use client';
 
+import { WhatsAppButton } from '@/components/WhatsAppButton';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, LogOut, User as UserIcon } from 'lucide-react';
@@ -9,6 +10,9 @@ import type { User } from '@supabase/supabase-js';
 const LINKS: { label: string; href: string }[] = [
   { label: 'My Measurements', href: '/measurements' },
   { label: 'Order History', href: '/orders' },
+  { label: 'My Style Requests', href: '/my-requests' },
+  { label: 'Favourites', href: '/favorites' },
+  { label: 'Change Password', href: '/password' },
   { label: 'Contact Us', href: '/contact' },
   { label: 'FAQ', href: '/faq' },
   { label: 'Privacy Policy', href: '/privacy' },
@@ -48,6 +52,10 @@ export function ProfileView({ user }: { user: User }) {
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
           </Link>
         ))}
+      </div>
+
+      <div className="mb-4">
+        <WhatsAppButton text="Hello Stitch-It, I need help." />
       </div>
 
       <button

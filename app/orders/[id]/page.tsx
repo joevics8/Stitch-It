@@ -1,3 +1,4 @@
+import { WhatsAppButton } from '@/components/WhatsAppButton';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -109,6 +110,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
       >
         View Order History
       </Link>
+      <WhatsAppButton text={`Hello, I have a question about order ${order.payment_reference}.`} />
     </div>
   );
 }
