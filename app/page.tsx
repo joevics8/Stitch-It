@@ -133,14 +133,14 @@ export default async function HomePage() {
             </span>
           </h1>
           <p className="mt-4 md:mt-6 whitespace-nowrap text-xs sm:text-sm md:text-base tracking-tight text-muted-foreground">
-            Measure with your phone or enter measurements manually.
+            Two photos, or type in your numbers.
           </p>
           <div className="mt-4 md:mt-6 grid grid-cols-2 gap-3 max-w-sm md:max-w-md mx-auto">
             <Link
               href="/measure"
               className="flex items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--ink))] text-[hsl(var(--paper))] font-semibold py-3 md:py-3.5 text-sm md:text-base hover:opacity-90 transition-opacity"
             >
-              <Camera className="h-4 w-4" /> Use my phone
+              <Camera className="h-4 w-4" /> Get measured
             </Link>
             <Link
               href="/measurements/manual"

@@ -161,12 +161,11 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
         <button type="button" onClick={onClose} className="text-sm underline">Type it instead</button>
       </div>
 
-      <ul className="list-inside list-disc space-y-1 text-xs text-muted-foreground">
-        <li>Someone else (or a timer) takes the photo from about 3 big steps away</li>
-        <li>Phone upright and level at your waist, normal 1x lens, not zoomed out</li>
-        <li>Stand straight, no shoes, whole body and floor visible</li>
-        <li>Hold the object flat beside your shoulder, in line with your ear, facing the camera</li>
-      </ul>
+      <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
+        <li>Phone upright at waist height, 3 steps away</li>
+        <li>No shoes. Show your whole body</li>
+        <li>Hold the object beside your shoulder</li>
+      </ol>
 
       <div className="flex flex-wrap gap-2">
         {(Object.keys(REFERENCES) as ReferenceId[]).map((id) => (
@@ -183,16 +182,16 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
       </div>
 
       {ref !== 'cd' && (
-        <div role="group" aria-label="How you will hold it" className="grid grid-cols-2 gap-2">
+        <div role="group" aria-label="How you will hold it" className="mx-auto flex w-fit rounded-full border border-border p-1">
           {(['upright', 'diagonal'] as const).map((h) => (
             <button
               key={h}
               type="button"
               aria-pressed={hold === h}
               onClick={() => { setHold(h); reset(); }}
-              className={`rounded-lg border p-2 text-xs ${hold === h ? 'border-[hsl(var(--ink))] font-semibold' : 'border-border'}`}
+              className={`rounded-full px-4 py-1.5 text-xs capitalize ${hold === h ? 'bg-[hsl(var(--ink))] font-semibold text-[hsl(var(--paper))]' : 'text-muted-foreground'}`}
             >
-              {h === 'upright' ? 'Upright (long side up)' : 'Diagonal (more accurate)'}
+              {h}
             </button>
           ))}
         </div>
@@ -230,7 +229,7 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
             title: 'Height photo',
             speech: 'Stand straight with your whole body in view. Hold the object flat beside your shoulder. Hold still.',
             guide: <HoldGuide reference={ref} hold={hold} overlay />,
-            hint: 'Phone upright at waist height, about 3 big steps away. Hold the object beside your shoulder.',
+            hint: '3 steps back. Object beside your shoulder.',
           }}
           onCapture={(_slot, dataUrl, meta) => {
             setCamera(false);
@@ -254,7 +253,7 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
 
       {photo && (
         <>
-          <p className="text-xs">Pick a marker, then tap the photo. For the object, mark {referenceSpan(ref, hold).mark}.</p>
+          <p className="text-xs">Choose a marker, then tap the photo. Object: mark {referenceSpan(ref, hold).mark}.</p>
           <div className="grid grid-cols-2 gap-2">
             {MARKERS.map((m) => (
               <button
