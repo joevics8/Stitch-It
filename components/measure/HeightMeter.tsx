@@ -7,7 +7,8 @@ import { CameraCapture } from '@/components/measure/CameraCapture';
 import { checkFullBodyFraming, detectBody, loadImage } from '@/lib/pose';
 import { autoLighten } from '@/lib/lighting';
 import { rectifyTilt, type Silhouette, type TiltMeta } from '@/lib/tilt';
-import { estimateHeight, REFERENCES, type AiPoints, type Point, type ReferenceId } from '@/lib/height-reference';
+import { estimateHeight, referenceSpan, REFERENCES, type AiPoints, type Hold, type Point, type ReferenceId } from '@/lib/height-reference';
+import { HoldGuide } from '@/components/measure/HoldGuide';
 
 const MARKERS = [
   { key: 'refA', label: 'Object end 1', color: '#e11d48' },
@@ -48,6 +49,7 @@ function outlineEnds(silhouette: Silhouette | null): Points {
 
 export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; onClose: () => void }) {
   const [ref, setRef] = useState<ReferenceId>('a4');
+  const [hold, setHold] = useState<Hold>('upright');
   const [photo, setPhoto] = useState<{ url: string; w: number; h: number } | null>(null);
   const [points, setPoints] = useState<Points>({});
   const [active, setActive] = useState<Key>('refA');
@@ -97,7 +99,7 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
       const res = await fetch('/api/measure/height', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: scaled(fix.canvas, 1600).toDataURL('image/jpeg', 0.85), reference: ref }),
+        body: JSON.stringify({ image: scaled(fix.canvas, 1600).toDataURL('image/jpeg', 0.85), reference: ref, hold }),
       });
       const reply = await res.json().catch(() => null);
       if (id !== run.current) return;
@@ -144,7 +146,7 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
   const toPixels = (p: Point) => ({ x: p.x * (photo?.w ?? 0), y: p.y * (photo?.h ?? 0) });
   const estimate = (p?: Points) =>
     photo && p?.refA && p.refB && p.head && p.feet
-      ? estimateHeight({ refA: toPixels(p.refA), refB: toPixels(p.refB), head: toPixels(p.head), feet: toPixels(p.feet) }, ref)
+      ? estimateHeight({ refA: toPixels(p.refA), refB: toPixels(p.refB), head: toPixels(p.head), feet: toPixels(p.feet) }, ref, hold)
       : null;
   const mine = estimate(points);
   const theirs = estimate(ai.points);
@@ -163,7 +165,7 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
         <li>Someone else (or a timer) takes the photo from about 3 big steps away</li>
         <li>Phone upright and level at your waist, normal 1x lens, not zoomed out</li>
         <li>Stand straight, no shoes, whole body and floor visible</li>
-        <li>Hold the object flat beside your shoulder, in line with your ear, facing the camera, turned diagonally</li>
+        <li>Hold the object flat beside your shoulder, in line with your ear, facing the camera</li>
       </ul>
 
       <div className="flex flex-wrap gap-2">
@@ -179,6 +181,24 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
           </button>
         ))}
       </div>
+
+      {ref !== 'cd' && (
+        <div role="group" aria-label="How you will hold it" className="grid grid-cols-2 gap-2">
+          {(['upright', 'diagonal'] as const).map((h) => (
+            <button
+              key={h}
+              type="button"
+              aria-pressed={hold === h}
+              onClick={() => { setHold(h); reset(); }}
+              className={`rounded-lg border p-2 text-xs ${hold === h ? 'border-[hsl(var(--ink))] font-semibold' : 'border-border'}`}
+            >
+              {h === 'upright' ? 'Upright (long side up)' : 'Diagonal (more accurate)'}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!photo && <HoldGuide reference={ref} hold={hold} />}
 
       <div className="flex gap-2">
         <Button type="button" className="flex-1" onClick={openCamera}>
@@ -209,6 +229,7 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
           single={{
             title: 'Height photo',
             speech: 'Stand straight with your whole body in view. Hold the object flat beside your shoulder. Hold still.',
+            guide: <HoldGuide reference={ref} hold={hold} overlay />,
             hint: 'Phone upright at waist height, about 3 big steps away. Hold the object beside your shoulder.',
           }}
           onCapture={(_slot, dataUrl, meta) => {
@@ -233,7 +254,7 @@ export function HeightMeter({ onUse, onClose }: { onUse: (cm: number) => void; o
 
       {photo && (
         <>
-          <p className="text-xs">Pick a marker, then tap the photo. For the object, mark {REFERENCES[ref].mark}.</p>
+          <p className="text-xs">Pick a marker, then tap the photo. For the object, mark {referenceSpan(ref, hold).mark}.</p>
           <div className="grid grid-cols-2 gap-2">
             {MARKERS.map((m) => (
               <button

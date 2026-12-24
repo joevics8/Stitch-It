@@ -38,6 +38,13 @@ for (const imgH of [4000, 1600])
 const off = estimateHeight(shoot(170, 'a4', 300, 4000, 0, 12), 'a4')!;
 console.log(`Object 12cm in front of the body: 170cm reads ${off.heightCm}`);
 
+// Upright preset: exact points give the exact height using the long side.
+for (const [ref, cm] of [['a4', 29.7], ['naira', 15.1], ['atm', 8.56]] as const) {
+  const px = cm * 10; // 10 px per cm
+  const e = estimateHeight({ refA: { x: 0, y: 0 }, refB: { x: 0, y: px }, head: { x: 0, y: 0 }, feet: { x: 0, y: 1700 } }, ref, 'upright');
+  assert.ok(Math.abs(e!.heightCm - 170) < 0.1, ref);
+}
+
 // Bad input never produces a number.
 const good = shoot(170, 'a4', 300, 4000, 0);
 assert.equal(estimateHeight({ ...good, refB: good.refA }, 'a4'), null);

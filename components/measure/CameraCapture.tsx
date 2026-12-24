@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, ImagePlus, RefreshCcw, X, Timer, Check, Sun, Flashlight, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -38,7 +38,7 @@ interface Props {
   /** Called when the camera can't be opened, so the caller can fall back to the file picker. */
   onUnavailable: () => void;
   /** One-photo mode (height): its own wording, the back camera, and as much resolution as the phone gives. */
-  single?: { title: string; speech: string; hint: string };
+  single?: { title: string; speech: string; hint: string; guide?: ReactNode };
 }
 
 const COUNTDOWN_SECONDS = 10;
@@ -264,8 +264,9 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable, si
           muted
           className={`absolute inset-0 w-full h-full object-contain ${facing === 'user' ? '-scale-x-100' : ''}`}
         />
+        {single?.guide}
         {/* Body outline: head to feet, centred */}
-        <svg
+        {!single?.guide && <svg
           viewBox="0 0 100 200"
           className="absolute inset-0 w-full h-full pointer-events-none"
           preserveAspectRatio="xMidYMid meet"
@@ -284,7 +285,7 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable, si
               </>
             )}
           </g>
-        </svg>
+        </svg>}
         {frontThumb && slot === 'side' && (
           <div className="absolute top-2 left-2 w-16 rounded-full overflow-hidden border border-white/60 bg-black/60">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -384,15 +385,21 @@ export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable, si
             </Button>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))}
-          disabled={count !== null}
-          className="mx-auto flex items-center gap-1.5 text-xs text-white/80 disabled:opacity-40"
-        >
-          <RefreshCcw className="h-3.5 w-3.5" />
-          Using {facing === 'user' ? 'front' : 'back'} camera · switch to {facing === 'user' ? 'back' : 'front'}
-        </button>
+        <div role="group" aria-label="Camera" className="mx-auto flex w-fit items-center gap-1 rounded-full border border-white/30 p-1">
+          <RefreshCcw aria-hidden className="mx-1.5 h-3.5 w-3.5 text-white/60" />
+          {(['user', 'environment'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={facing === f}
+              onClick={() => setFacing(f)}
+              disabled={count !== null}
+              className={`rounded-full px-3 py-1.5 text-xs disabled:opacity-40 ${facing === f ? 'bg-white font-semibold text-black' : 'text-white/80'}`}
+            >
+              {f === 'user' ? 'Front camera' : 'Back camera'}
+            </button>
+          ))}
+        </div>
       </div>
     </div>,
     document.body

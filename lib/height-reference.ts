@@ -1,13 +1,22 @@
 export interface Point { x: number; y: number }
 export type ReferenceId = 'a4' | 'naira' | 'cd' | 'atm';
+export type Hold = 'upright' | 'diagonal';
 
 /** `spanCm` is the length between the two points the user marks. */
-export const REFERENCES: Record<ReferenceId, { label: string; mark: string; spanCm: number }> = {
-  a4: { label: 'A4 paper (best)', mark: 'two opposite corners', spanCm: Math.hypot(21, 29.7) },
-  naira: { label: '₦100 – ₦1000 note', mark: 'two opposite corners', spanCm: Math.hypot(15.1, 7.8) },
+export const REFERENCES: Record<ReferenceId, { label: string; mark: string; spanCm: number; longSideCm?: number }> = {
+  a4: { label: 'A4 paper (best)', mark: 'two opposite corners', spanCm: Math.hypot(21, 29.7), longSideCm: 29.7 },
+  naira: { label: '₦100 – ₦1000 note', mark: 'two opposite corners', spanCm: Math.hypot(15.1, 7.8), longSideCm: 15.1 },
   cd: { label: 'CD / DVD (rough)', mark: 'the two widest edges, through the centre', spanCm: 12 },
-  atm: { label: 'ATM card (rough)', mark: 'two opposite corners', spanCm: Math.hypot(8.56, 5.398) },
+  atm: { label: 'ATM card (rough)', mark: 'two opposite corners', spanCm: Math.hypot(8.56, 5.398), longSideCm: 8.56 },
 };
+
+/** The real length between the two marked points, and what to tell people to mark. */
+export function referenceSpan(ref: ReferenceId, hold: Hold) {
+  const r = REFERENCES[ref];
+  return hold === 'upright' && r.longSideCm
+    ? { cm: r.longSideCm, mark: 'the top and bottom ends of one long edge' }
+    : { cm: r.spanCm, mark: r.mark };
+}
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -22,11 +31,11 @@ const TAP_ERROR_PX = 3;
  * Points are in photo pixels. Height is the vertical head-to-heel span (standing
  * upright), scaled by the reference. Returns null if the result isn't a human height.
  */
-export function estimateHeight(p: HeightPoints, ref: ReferenceId): HeightEstimate | null {
+export function estimateHeight(p: HeightPoints, ref: ReferenceId, hold: Hold = 'diagonal'): HeightEstimate | null {
   const refPixels = distance(p.refA, p.refB);
   const bodyPixels = p.feet.y - p.head.y;
   if (!(refPixels > 0) || !(bodyPixels > 0)) return null;
-  const heightCm = (bodyPixels / refPixels) * REFERENCES[ref].spanCm;
+  const heightCm = (bodyPixels / refPixels) * referenceSpan(ref, hold).cm;
   if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 230) return null;
   // Tap error on the small reference dominates; 1% covers posture and lens.
   const relative = Math.hypot((Math.SQRT2 * TAP_ERROR_PX) / refPixels, 0.01);

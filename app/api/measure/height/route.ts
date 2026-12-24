@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { createClient } from '@/lib/supabase/server';
 import { allowRequest } from '@/lib/rate-limit';
-import { combineAiRuns, REFERENCES, type AiPoints, type ReferenceId } from '@/lib/height-reference';
+import { combineAiRuns, referenceSpan, REFERENCES, type AiPoints, type ReferenceId } from '@/lib/height-reference';
 
 export const runtime = 'nodejs';
 
@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const image = typeof body?.image === 'string' ? body.image.match(/^data:(image\/[a-z]+);base64,(.+)$/) : null;
   const reference = REFERENCES[body?.reference as ReferenceId];
+  const hold = body?.hold === 'upright' ? 'upright' : 'diagonal';
   if (!image || !reference) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
 
   const prompt = `The photo shows a standing person holding a reference object: ${reference.label}.
 Locate these points. Give x and y as fractions of image width and height, from 0 to 1, origin top-left.
-refA and refB: ${reference.mark} of the reference object.
+refA and refB: ${referenceSpan(body.reference as ReferenceId, hold).mark} of the reference object.
 head: the top of the person's head (skull or hair). feet: the floor contact point under the heels.
 Set usable=false, with a short plain-English issue, if the object or the whole body is not visible, the person is not standing straight, or the object is clearly angled away from the camera. Never guess hidden points.`;
 
@@ -49,9 +50,9 @@ Set usable=false, with a short plain-English issue, if the object or the whole b
   const run = async (): Promise<AiPoints> => {
     let res;
     try {
-      res = await ai.models.generateContent({ model: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite', ...request });
+      res = await ai.models.generateContent({ model: process.env.GEMINI_HEIGHT_MODEL || 'gemini-3.8-flash', ...request });
     } catch {
-      res = await ai.models.generateContent({ model: process.env.GEMINI_FALLBACK_MODEL || 'gemini-3-flash-preview', ...request });
+      res = await ai.models.generateContent({ model: process.env.GEMINI_HEIGHT_FALLBACK_MODEL || 'gemini-3.5-flash-lite', ...request });
     }
     return JSON.parse(res.text ?? '') as AiPoints;
   };
