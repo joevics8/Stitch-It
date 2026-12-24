@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Loader2, RotateCcw, Ruler, CheckCircle2, AlertCircle, AlertTriangle, ScanSearch, Upload, Save, RefreshCcw } from 'lucide-react';
+import { Camera, Film, Loader2, RotateCcw, Ruler, CheckCircle2, AlertCircle, AlertTriangle, ScanSearch, Upload, Save, RefreshCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,6 +19,8 @@ import {
 import { computeGeometricMeasurements } from '@/lib/body-geometry';
 import { HeightMeter } from '@/components/measure/HeightMeter';
 import { CameraCapture } from '@/components/measure/CameraCapture';
+import { VideoCapture, type RecordedVideo } from '@/components/measure/VideoCapture';
+import { analyzeVideo, VideoAnalysisError, type Progress as VideoProgress } from '@/lib/video-extract';
 import { rectifyTilt, type TiltMeta } from '@/lib/tilt';
 import { createClient } from '@/lib/supabase/client';
 
@@ -85,6 +87,13 @@ export function MeasureFlow() {
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const pendingSlot = useRef<'front' | 'side' | null>(null);
   const [cameraSlot, setCameraSlot] = useState<'front' | 'side' | null>(null);
+
+  // Video route: one turning video instead of two photos.
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [videoProgress, setVideoProgress] = useState<VideoProgress | null>(null);
+  const [videoAgreement, setVideoAgreement] = useState<{ level: 'high' | 'medium' | 'low'; text: string } | null>(null);
+  const videoPool = useRef<{ front: CapturedShot[]; side: CapturedShot[] } | null>(null);
+  const [videoIdx, setVideoIdx] = useState({ front: 0, side: 0 });
 
   // Warm the pose model while the user is still entering their height.
   useEffect(() => {
@@ -361,6 +370,8 @@ export function MeasureFlow() {
   };
 
   const startOver = () => {
+    videoPool.current = null;
+    setVideoAgreement(null);
     setStep('height');
     setHeightCm('');
     setGeometric(null);
@@ -383,7 +394,61 @@ export function MeasureFlow() {
     setSavedProfileId(null);
   };
 
+  const handleVideo = async (video: RecordedVideo) => {
+    setVideoOpen(false);
+    if (!heightCm || !Number(heightCm)) {
+      setError('Please enter your height first.');
+      setStep('height');
+      return;
+    }
+    setError(null);
+    setFront(null);
+    setSide(null);
+    setResult(null);
+    setVideoProgress({ label: 'Opening your video…', pct: 2 });
+    setStep('analyzing');
+    try {
+      const out = await analyzeVideo(video.blob, {
+        heightCm: Number(heightCm),
+        meta: video.meta,
+        durationHint: video.durationSec,
+        onProgress: setVideoProgress,
+      });
+      videoPool.current = { front: [out.front, ...out.alternatives.front], side: [out.side, ...out.alternatives.side] };
+      setVideoIdx({ front: 0, side: 0 });
+      setVideoAgreement(out.agreement);
+      setFront(out.front);
+      setSide(out.side);
+      setGeometric(out.geometric);
+      setTiltNotes(out.notes);
+      setStep('review');
+    } catch (err) {
+      console.error('Video analysis failed', err);
+      if (err instanceof VideoAnalysisError && err.code === 'aborted') return;
+      setError(
+        err instanceof VideoAnalysisError
+          ? err.message
+          : 'We couldn’t process that video. Please try again, or use two photos instead.'
+      );
+      setStep('front');
+    } finally {
+      setVideoProgress(null);
+    }
+  };
+
+  /** Swap in the next-best frame found in the video. */
+  const swapVideoFrame = (kind: 'front' | 'side') => {
+    const pool = videoPool.current?.[kind];
+    if (!pool || pool.length < 2) return;
+    const next = (videoIdx[kind] + 1) % pool.length;
+    setVideoIdx((i) => ({ ...i, [kind]: next }));
+    if (kind === 'front') setFront(pool[next]);
+    else setSide(pool[next]);
+  };
+
   const retakeBoth = () => {
+    videoPool.current = null;
+    setVideoAgreement(null);
     setRawFrontDataUrl(null);
     setRawSideDataUrl(null);
     setFrontMeta(undefined);
@@ -435,6 +500,8 @@ export function MeasureFlow() {
         className="hidden"
         onChange={handleFileChange}
       />
+
+      {videoOpen && <VideoCapture onRecorded={handleVideo} onClose={() => setVideoOpen(false)} />}
 
       {cameraSlot && (
         <CameraCapture
@@ -584,6 +651,15 @@ export function MeasureFlow() {
             <Upload className="h-4 w-4 mr-2" />
             Upload from gallery
           </Button>
+          {step === 'front' && (
+            <div className="mt-4 border-t border-border pt-4">
+              <p className="mb-2 text-xs text-muted-foreground">Easier: one 15-second video of you turning slowly, instead of two photos.</p>
+              <Button variant="outline" className="w-full" onClick={() => setVideoOpen(true)}>
+                <Film className="h-4 w-4 mr-2" />
+                Record a turning video
+              </Button>
+            </div>
+          )}
         </Card>
       )}
 
@@ -592,9 +668,17 @@ export function MeasureFlow() {
           <div className="mx-auto mb-4 h-14 w-14 rounded-full bg-[hsl(var(--verified))]/10 flex items-center justify-center">
             <ScanSearch className="h-6 w-6 text-[hsl(var(--verified))] animate-pulse" />
           </div>
-          <h2 className="font-semibold mb-1">Analyzing your photos&hellip;</h2>
-          <p className="text-xs text-muted-foreground">Detecting body landmarks in both shots.</p>
-          <Loader2 className="h-4 w-4 animate-spin mx-auto mt-4 text-muted-foreground" />
+          <h2 className="font-semibold mb-1">{videoProgress ? 'Analyzing your video…' : 'Analyzing your photos…'}</h2>
+          <p className="text-xs text-muted-foreground">
+            {videoProgress ? videoProgress.label : 'Detecting body landmarks in both shots.'}
+          </p>
+          {videoProgress ? (
+            <div className="mx-auto mt-4 h-1.5 w-full max-w-[220px] overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-[#D4AF6A] transition-all duration-300" style={{ width: `${videoProgress.pct}%` }} />
+            </div>
+          ) : (
+            <Loader2 className="h-4 w-4 animate-spin mx-auto mt-4 text-muted-foreground" />
+          )}
         </Card>
       )}
 
@@ -619,16 +703,32 @@ export function MeasureFlow() {
             <p className="mb-3 text-xs text-muted-foreground">{tiltNotes.join(' ')}</p>
           )}
 
+          {videoAgreement && (
+            <p className={`mb-3 text-xs font-medium ${videoAgreement.level === 'low' ? 'text-[hsl(var(--rust))]' : 'text-[hsl(var(--verified))]'}`}>
+              {videoAgreement.text}
+            </p>
+          )}
+
           <div className="grid grid-cols-2 gap-3 mb-5">
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={front.previewUrl} alt="Front pose" className="rounded-xl border border-border w-full aspect-[3/4] object-contain bg-muted" />
               <p className="text-xs text-center mt-1 text-muted-foreground">Front</p>
+              {(videoPool.current?.front.length ?? 0) > 1 && (
+                <button type="button" onClick={() => swapVideoFrame('front')} className="mx-auto mt-1 block text-xs font-medium text-[hsl(var(--verified))] underline">
+                  Try another frame
+                </button>
+              )}
             </div>
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={side.previewUrl} alt="Side pose" className="rounded-xl border border-border w-full aspect-[3/4] object-contain bg-muted" />
               <p className="text-xs text-center mt-1 text-muted-foreground">Side</p>
+              {(videoPool.current?.side.length ?? 0) > 1 && (
+                <button type="button" onClick={() => swapVideoFrame('side')} className="mx-auto mt-1 block text-xs font-medium text-[hsl(var(--verified))] underline">
+                  Try another frame
+                </button>
+              )}
             </div>
           </div>
           <div className="flex gap-2">

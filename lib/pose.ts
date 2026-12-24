@@ -3,7 +3,7 @@
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 import { autoLighten, type LightingResult } from '@/lib/lighting';
 
-type Variant = 'gpu-mask' | 'cpu-mask' | 'cpu-plain';
+type Variant = 'gpu-mask' | 'cpu-mask' | 'cpu-plain' | 'gpu-plain';
 const landmarkers: Partial<Record<Variant, Promise<PoseLandmarker>>> = {};
 
 async function createLandmarker(delegate: 'GPU' | 'CPU', masks: boolean): Promise<PoseLandmarker> {
@@ -39,6 +39,8 @@ function getLandmarker(variant: Variant = 'gpu-mask'): Promise<PoseLandmarker> {
         ? createLandmarker('GPU', true).catch(() => createLandmarker('CPU', true))
         : variant === 'cpu-mask'
         ? createLandmarker('CPU', true)
+        : variant === 'gpu-plain'
+        ? createLandmarker('GPU', false).catch(() => createLandmarker('CPU', false))
         : createLandmarker('CPU', false);
     p = make.catch((err) => {
       delete landmarkers[variant]; // so a retry really retries
@@ -307,4 +309,19 @@ export function checkPosePair(front: NamedLandmark[], side: NamedLandmark[]): Fr
   if (f < 0.1) return { ok: false, problem: 'The front photo does not look front-facing. Face the camera directly.' };
   if (s > f * 0.7) return { ok: false, problem: 'The side photo does not look side-on. Turn a full 90°.' };
   return { ok: true, problem: null };
+}
+
+/**
+ * Landmarks only (no segmentation mask, no retries): about 3× faster than detectBody, used to
+ * scan dozens of video frames. Returns [] if nobody is found.
+ */
+export async function detectLandmarksFast(source: HTMLImageElement | HTMLCanvasElement): Promise<NamedLandmark[]> {
+  for (const variant of ['gpu-plain', 'cpu-plain'] as Variant[]) {
+    try {
+      return (await detectOnce(source, variant)).landmarks;
+    } catch (err) {
+      console.warn(`Fast pose detection failed on ${variant}`, err);
+    }
+  }
+  return [];
 }
