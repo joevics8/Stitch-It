@@ -141,3 +141,12 @@
     z-index: 2;
   }
 }
+
+/* Colour and corner values from before the redesign, for the Styles and Shop listings. */
+.classic-page {
+  --card: 60 20% 98%;
+  --muted: 220 14% 93%;
+  --border: 220 14% 88%;
+  --input: 220 14% 88%;
+  --radius: 0.375rem;
+}

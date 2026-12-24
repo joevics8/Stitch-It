@@ -56,16 +56,16 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <Link
       href={`/shop/${product.id}`}
-      className="block group rounded-2xl bg-white shadow-sm border border-border overflow-hidden hover:border-[hsl(var(--verified))]/40 transition-colors"
+      className="block group rounded-sm border border-border overflow-hidden hover:border-[hsl(var(--verified))]/40 transition-colors"
     >
       <div className="relative aspect-square bg-muted">
         {hasDiscount && (
-          <span className="absolute top-2 left-2 z-10 bg-[hsl(var(--rust))] text-white text-[10px] font-bold px-2 py-1 rounded-full">
+          <span className="absolute top-2 left-2 z-10 bg-[hsl(var(--rust))] text-white text-[10px] font-bold px-2 py-1 rounded-sm">
             -{discountPct}%
           </span>
         )}
         {product.is_new && !hasDiscount && (
-          <span className="absolute top-2 left-2 z-10 bg-[hsl(var(--verified))] text-white text-[10px] font-bold uppercase px-2 py-1 rounded-full">
+          <span className="absolute top-2 left-2 z-10 bg-[hsl(var(--verified))] text-white text-[10px] font-bold uppercase px-2 py-1 rounded-sm">
             New
           </span>
         )}
@@ -96,7 +96,7 @@ export function ProductCard({ product }: { product: Product }) {
         <button
           onClick={quickAdd}
           disabled={busy}
-          className="w-full flex items-center justify-center gap-1.5 rounded-full bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))] text-xs font-semibold py-2 hover:bg-[hsl(var(--verified))]/15 transition-colors disabled:opacity-60"
+          className="w-full flex items-center justify-center gap-1.5 rounded-sm bg-[hsl(var(--verified))]/10 text-[hsl(var(--verified))] text-xs font-semibold py-2 hover:bg-[hsl(var(--verified))]/15 transition-colors disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShoppingBag className="h-3.5 w-3.5" />}
           Add to Bag

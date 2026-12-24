@@ -139,15 +139,15 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
 
       {/* Category tabs */}
       <div className="border-b border-border overflow-x-auto">
-        <div className="flex gap-2 px-4 py-3 whitespace-nowrap max-w-6xl mx-auto">
+        <div className="flex gap-5 px-4 py-3 whitespace-nowrap max-w-6xl mx-auto">
           {CATEGORY_TABS.map((tab) => (
             <Link
               key={tab.value}
               href={withParams({ category: tab.value })}
-              className={`text-sm font-medium px-4 py-1.5 rounded-full border transition-colors ${
+              className={`text-sm font-medium pb-1 border-b-2 transition-colors ${
                 category === tab.value
-                  ? 'border-[hsl(var(--ink))] bg-[hsl(var(--ink))] text-[hsl(var(--paper))] shadow-sm'
-                  : 'border-border bg-white text-muted-foreground hover:border-[#B8893A] hover:text-[#B8893A]'
+                  ? 'border-[hsl(var(--verified))] text-[hsl(var(--verified))]'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               {tab.label}
@@ -167,12 +167,12 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
             name="q"
             defaultValue={q}
             placeholder="Search styles…"
-            className="flex-1 min-w-[160px] text-sm rounded-xl border border-border bg-white px-3 py-2"
+            className="flex-1 min-w-[160px] text-sm rounded-sm border border-border bg-background px-3 py-2"
           />
           <select
             name="sort"
             defaultValue={sort}
-            className="text-sm rounded-xl border border-border bg-white px-3 py-2"
+            className="text-sm rounded-sm border border-border bg-background px-3 py-2"
           >
             {SORT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>Sort: {o.label}</option>
@@ -188,14 +188,14 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
         {BULK_CATEGORIES[category as Style['category']] && (
           <Link
             href={`/request-style?service=${BULK_CATEGORIES[category as Style['category']]!.service}`}
-            className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[hsl(var(--verified))]/30 bg-[hsl(var(--verified))]/5 px-4 py-3 text-sm"
+            className="mb-5 flex items-center justify-between gap-3 rounded-sm border border-[hsl(var(--verified))]/30 bg-[hsl(var(--verified))]/5 px-4 py-3 text-sm"
           >
             <span>{BULK_CATEGORIES[category as Style['category']]!.text} Get a quote for the whole group.</span>
             <span className="shrink-0 font-semibold text-[hsl(var(--verified))]">Get a quote &rarr;</span>
           </Link>
         )}
         {styles.length === 0 ? (
-          <div className="rounded-2xl bg-white shadow-sm border border-dashed border-border p-10 text-center">
+          <div className="rounded-sm border border-dashed border-border p-10 text-center">
             <p className="text-sm text-muted-foreground mb-4">
               No styles match yet — try a different filter, or tell us exactly what you want.
             </p>
@@ -211,7 +211,7 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
           </div>
         )}
 
-        <div className="mt-10 rounded-2xl bg-white shadow-sm border border-border overflow-hidden flex flex-col sm:flex-row">
+        <div className="mt-10 rounded-sm border border-border overflow-hidden flex flex-col sm:flex-row">
           <div className="flex-1 p-5">
             <p className="font-semibold mb-1">Request a Style</p>
             <p className="text-sm text-muted-foreground">
