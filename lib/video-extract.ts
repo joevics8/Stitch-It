@@ -77,18 +77,32 @@ export interface AnalyzeOptions {
 
 // ───────────────────────────── video decoding ─────────────────────────────
 
+/** Resolves on `event`; rejects on a media `error` (e.g. an undecodable codec) or after `ms`. */
 const once = (el: HTMLElement, event: string, ms: number) =>
   new Promise<void>((resolve, reject) => {
-    const t = setTimeout(() => {
-      el.removeEventListener(event, on);
-      reject(new VideoAnalysisError(`Timed out waiting for video ${event}`, 'unsupported'));
-    }, ms);
-    const on = () => {
+    const cleanup = () => {
       clearTimeout(t);
+      el.removeEventListener(event, onEvent);
+      el.removeEventListener('error', onError);
+    };
+    const t = setTimeout(() => {
+      cleanup();
+      reject(new VideoAnalysisError('Reading the video took too long. Try a shorter clip.', 'unsupported'));
+    }, ms);
+    const onEvent = () => {
+      cleanup();
       resolve();
     };
-    el.addEventListener(event, on, { once: true });
+    const onError = () => {
+      cleanup();
+      reject(new VideoAnalysisError(UNREADABLE, 'unsupported'));
+    };
+    el.addEventListener(event, onEvent, { once: true });
+    el.addEventListener('error', onError, { once: true });
   });
+
+const UNREADABLE =
+  'Your browser can’t read this video (some phone videos use a format browsers don’t support). Try recording inside the app, or choose an MP4 video.';
 
 async function loadVideo(blob: Blob, durationHint?: number): Promise<{ video: HTMLVideoElement; duration: number; url: string }> {
   const url = URL.createObjectURL(blob);
@@ -96,12 +110,19 @@ async function loadVideo(blob: Blob, durationHint?: number): Promise<{ video: HT
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
+  // Some mobile browsers only load and seek media that is attached to the page.
+  video.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+  document.body.appendChild(video);
+  const fail = (e: unknown): never => {
+    URL.revokeObjectURL(url);
+    video.remove();
+    throw e;
+  };
   video.src = url;
   try {
-    await once(video, 'loadedmetadata', 10000);
-  } catch {
-    URL.revokeObjectURL(url);
-    throw new VideoAnalysisError('This video format can’t be read by your browser. Try recording again in the app.', 'unsupported');
+    await once(video, 'loadedmetadata', 15000);
+  } catch (e) {
+    fail(e instanceof VideoAnalysisError ? e : new VideoAnalysisError(UNREADABLE, 'unsupported'));
   }
   // MediaRecorder WebM files report Infinity until the end has been visited.
   if (!Number.isFinite(video.duration)) {
@@ -115,15 +136,9 @@ async function loadVideo(blob: Blob, durationHint?: number): Promise<{ video: HT
     }
   }
   let duration = Number.isFinite(video.duration) ? video.duration : durationHint ?? 0;
-  if (!Number.isFinite(duration) || duration <= 0) {
-    URL.revokeObjectURL(url);
-    throw new VideoAnalysisError('We couldn’t read the length of this video.', 'unsupported');
-  }
+  if (!Number.isFinite(duration) || duration <= 0) fail(new VideoAnalysisError('We couldn’t read the length of this video.', 'unsupported'));
   duration = Math.min(duration, 45); // a turning video never needs more
-  if (!video.videoWidth || !video.videoHeight) {
-    URL.revokeObjectURL(url);
-    throw new VideoAnalysisError('This video has no picture we can read.', 'unsupported');
-  }
+  if (!video.videoWidth || !video.videoHeight) fail(new VideoAnalysisError(UNREADABLE, 'unsupported'));
   return { video, duration, url };
 }
 
@@ -360,5 +375,6 @@ export async function analyzeVideo(blob: Blob, opts: AnalyzeOptions): Promise<Vi
     URL.revokeObjectURL(url);
     video.removeAttribute('src');
     video.load();
+    video.remove();
   }
 }

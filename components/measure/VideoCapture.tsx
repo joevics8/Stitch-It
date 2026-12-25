@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Film, RefreshCcw, Square, Video, Volume2, VolumeX, X } from 'lucide-react';
+import { RefreshCcw, Square, Video, Volume2, VolumeX, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { beep, isMuted, setMuted, speak, stopSpeaking, unlockAudio } from '@/lib/audio';
 import { normalizeGravity, tiltDegrees, type TiltMeta } from '@/lib/tilt';
@@ -31,7 +31,6 @@ export function VideoCapture({ onRecorded, onClose }: Props) {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const gravityRef = useRef<[number, number, number] | null>(null);
-  const uploadRef = useRef<HTMLInputElement>(null);
   const startedAtRef = useRef(0);
 
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
@@ -73,7 +72,7 @@ export function VideoCapture({ onRecorded, onClose }: Props) {
           setReady(true);
         }
       } catch {
-        if (!cancelled) setError('We couldn’t open the camera. Allow camera access, or upload a video from your gallery instead.');
+        if (!cancelled) setError('We couldn’t open the camera. Allow camera access, or close this and use “Upload video”.');
       }
     })();
     return () => {
@@ -183,15 +182,6 @@ export function VideoCapture({ onRecorded, onClose }: Props) {
     onClose();
   };
 
-  const onUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (!file.type.startsWith('video/')) return setError('Please choose a video file.');
-    stopStream();
-    onRecorded({ blob: file });
-  };
-
   const cue = cueAt(elapsed);
   const toggleMute = () => {
     const next = !muted;
@@ -272,11 +262,7 @@ export function VideoCapture({ onRecorded, onClose }: Props) {
               Prop the phone at chest height, 2–3 m away. Hold still facing the camera for 3 seconds, then turn slowly all the way
               round (about 15 seconds), and face the camera again at the end.
             </p>
-            <input ref={uploadRef} type="file" accept="video/*" className="hidden" onChange={onUpload} />
             <div className="flex gap-2">
-              <Button variant="outline" className="shrink-0" onClick={() => uploadRef.current?.click()} aria-label="Upload a video from your gallery">
-                <Film className="h-4 w-4" />
-              </Button>
               <Button className="flex-1" onClick={begin} disabled={!ready || !canRecord}>
                 <Video className="mr-2 h-4 w-4" /> Start recording
               </Button>
@@ -290,7 +276,7 @@ export function VideoCapture({ onRecorded, onClose }: Props) {
               </Button>
             </div>
             {!canRecord && (
-              <p className="text-center text-xs text-amber-300">This browser can’t record video here. Upload a video from your gallery instead.</p>
+              <p className="text-center text-xs text-amber-300">This browser can’t record video here. Close this and use “Upload video” instead.</p>
             )}
           </>
         )}

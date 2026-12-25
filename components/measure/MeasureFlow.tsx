@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Film, Loader2, RotateCcw, Ruler, CheckCircle2, AlertCircle, AlertTriangle, ScanSearch, Upload, Save, RefreshCcw } from 'lucide-react';
+import { Camera, FileVideo, Loader2, Video, RotateCcw, Ruler, CheckCircle2, AlertCircle, AlertTriangle, ScanSearch, Upload, Save, RefreshCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,8 @@ import { computeGeometricMeasurements } from '@/lib/body-geometry';
 import { HeightMeter } from '@/components/measure/HeightMeter';
 import { CameraCapture } from '@/components/measure/CameraCapture';
 import { VideoCapture, type RecordedVideo } from '@/components/measure/VideoCapture';
+import { ProcessingOverlay } from '@/components/measure/ProcessingOverlay';
+import { checkVideoFile } from '@/lib/video-file';
 import { analyzeVideo, VideoAnalysisError, type Progress as VideoProgress } from '@/lib/video-extract';
 import { rectifyTilt, type TiltMeta } from '@/lib/tilt';
 import { createClient } from '@/lib/supabase/client';
@@ -90,10 +92,20 @@ export function MeasureFlow() {
 
   // Video route: one turning video instead of two photos.
   const [videoOpen, setVideoOpen] = useState(false);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  // Shown the instant a photo or video is picked, until the next screen takes over.
+  const [working, setWorking] = useState<{ title: string; hint?: string } | null>(null);
+  const [photoProgress, setPhotoProgress] = useState<VideoProgress | null>(null);
   const [videoProgress, setVideoProgress] = useState<VideoProgress | null>(null);
   const [videoAgreement, setVideoAgreement] = useState<{ level: 'high' | 'medium' | 'low'; text: string } | null>(null);
   const videoPool = useRef<{ front: CapturedShot[]; side: CapturedShot[] } | null>(null);
   const [videoIdx, setVideoIdx] = useState({ front: 0, side: 0 });
+
+  // The error banner sits at the top of a long page: bring it into view so failures are never silent.
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [error]);
 
   // Warm the pose model while the user is still entering their height.
   useEffect(() => {
@@ -142,11 +154,16 @@ export function MeasureFlow() {
     if (!file || !slot) return;
 
     setError(null);
+    const started = Date.now();
+    setWorking({ title: 'Uploading your photo…', hint: slot === 'front' ? 'Front photo' : 'Side photo' });
     try {
       const dataUrl = await fileToDataUrl(file);
       acceptPhoto(slot, dataUrl);
     } catch {
       setError('Something went wrong reading that photo. Please try again.');
+    } finally {
+      // Keep the message up long enough to be seen, even for a small file.
+      setTimeout(() => setWorking(null), Math.max(0, 700 - (Date.now() - started)));
     }
   }, [acceptPhoto]);
 
@@ -159,14 +176,17 @@ export function MeasureFlow() {
     setError(null);
     try {
       setFailedShots([]);
+      setPhotoProgress({ label: 'Preparing your photos…', pct: 12 });
       const [frontPrepared, sidePrepared] = await Promise.all([
         prepareImage(rawFrontDataUrl),
         prepareImage(rawSideDataUrl),
       ]);
+      setPhotoProgress({ label: 'Finding your body in both photos…', pct: 40 });
       const [frontBody, sideBody] = await Promise.all([
         detectBody(frontPrepared.canvas),
         detectBody(sidePrepared.canvas),
       ]);
+      setPhotoProgress({ label: 'Correcting tilt and lighting…', pct: 75 });
       // Re-project each photo to a level camera using the tilt recorded at capture.
       const frontFix = rectifyTilt(frontPrepared.canvas, frontBody.landmarks, frontBody.silhouette, frontMeta, 'front');
       const sideFix = rectifyTilt(sidePrepared.canvas, sideBody.landmarks, sideBody.silhouette, sideMeta, 'side');
@@ -259,6 +279,7 @@ export function MeasureFlow() {
       setError('Something went wrong analyzing your photos. Please try again.');
       setStep('review');
     } finally {
+      setPhotoProgress(null);
       setBusy(false);
     }
   }, [rawFrontDataUrl, rawSideDataUrl, heightCm, frontMeta, sideMeta]);
@@ -394,9 +415,25 @@ export function MeasureFlow() {
     setSavedProfileId(null);
   };
 
+  /** "Upload video": pick a file from the gallery and go straight to analysis. */
+  const handleVideoFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const check = checkVideoFile(file);
+    if (!check.ok) {
+      setError(check.error);
+      return;
+    }
+    setError(null);
+    setWorking({ title: 'Uploading your video…', hint: 'This can take a few seconds' });
+    void handleVideo({ blob: file });
+  };
+
   const handleVideo = async (video: RecordedVideo) => {
     setVideoOpen(false);
     if (!heightCm || !Number(heightCm)) {
+      setWorking(null);
       setError('Please enter your height first.');
       setStep('height');
       return;
@@ -407,6 +444,7 @@ export function MeasureFlow() {
     setResult(null);
     setVideoProgress({ label: 'Opening your video…', pct: 2 });
     setStep('analyzing');
+    setWorking(null);
     try {
       const out = await analyzeVideo(video.blob, {
         heightCm: Number(heightCm),
@@ -501,7 +539,10 @@ export function MeasureFlow() {
         onChange={handleFileChange}
       />
 
+      <input ref={videoInputRef} type="file" accept="video/*" className="hidden" onChange={handleVideoFile} />
+
       {videoOpen && <VideoCapture onRecorded={handleVideo} onClose={() => setVideoOpen(false)} />}
+      {working && <ProcessingOverlay title={working.title} hint={working.hint} />}
 
       {cameraSlot && (
         <CameraCapture
@@ -528,7 +569,7 @@ export function MeasureFlow() {
       </p>
 
       {error && (
-        <div className="mb-6 rounded-xl border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
+        <div ref={errorRef} role="alert" className="mb-6 rounded-xl border border-[hsl(var(--rust))] bg-[hsl(var(--rust))]/5 p-3 text-sm text-[hsl(var(--rust))]">
           <div className="flex items-start gap-2">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>{error}</span>
@@ -652,12 +693,25 @@ export function MeasureFlow() {
             Upload from gallery
           </Button>
           {step === 'front' && (
-            <div className="mt-4 border-t border-border pt-4">
-              <p className="mb-2 text-xs text-muted-foreground">Easier: one 15-second video of you turning slowly, instead of two photos.</p>
-              <Button variant="outline" className="w-full" onClick={() => setVideoOpen(true)}>
-                <Film className="h-4 w-4 mr-2" />
-                Record a turning video
-              </Button>
+            <div className="mt-5 rounded-2xl border border-[#D4AF6A]/60 bg-[#D4AF6A]/10 p-4 text-left">
+              <p className="text-sm font-semibold">Or use one video instead of two photos</p>
+              <p className="mb-3 mt-0.5 text-xs text-muted-foreground">
+                Turn slowly for about 15 seconds. We pick the best frames for you.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button className="bg-[#B8893A] text-white hover:bg-[#9A7430]" onClick={() => setVideoOpen(true)}>
+                  <Video className="mr-1.5 h-4 w-4" />
+                  Record video
+                </Button>
+                <Button
+                  variant="outline"
+                  className="border-[#B8893A]/60 bg-white text-[#9A7430] hover:border-[#B8893A]"
+                  onClick={() => videoInputRef.current?.click()}
+                >
+                  <FileVideo className="mr-1.5 h-4 w-4" />
+                  Upload video
+                </Button>
+              </div>
             </div>
           )}
         </Card>
@@ -670,11 +724,14 @@ export function MeasureFlow() {
           </div>
           <h2 className="font-semibold mb-1">{videoProgress ? 'Analyzing your video…' : 'Analyzing your photos…'}</h2>
           <p className="text-xs text-muted-foreground">
-            {videoProgress ? videoProgress.label : 'Detecting body landmarks in both shots.'}
+            {(videoProgress ?? photoProgress)?.label ?? 'Detecting body landmarks in both shots.'}
           </p>
-          {videoProgress ? (
+          {videoProgress || photoProgress ? (
             <div className="mx-auto mt-4 h-1.5 w-full max-w-[220px] overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-[#D4AF6A] transition-all duration-300" style={{ width: `${videoProgress.pct}%` }} />
+              <div
+                className="h-full rounded-full bg-[#D4AF6A] transition-all duration-300"
+                style={{ width: `${(videoProgress ?? photoProgress)!.pct}%` }}
+              />
             </div>
           ) : (
             <Loader2 className="h-4 w-4 animate-spin mx-auto mt-4 text-muted-foreground" />
