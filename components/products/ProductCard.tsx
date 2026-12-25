@@ -1,5 +1,6 @@
 'use client';
 
+import { urlKey } from '@/lib/slug';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Loader2, ShoppingBag } from 'lucide-react';
@@ -55,7 +56,7 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <Link
-      href={`/shop/${product.id}`}
+      href={`/shop/${urlKey(product)}`}
       className="block group rounded-sm border border-border overflow-hidden hover:border-[hsl(var(--verified))]/40 transition-colors"
     >
       <div className="relative aspect-square bg-muted">

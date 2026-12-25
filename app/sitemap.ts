@@ -21,14 +21,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (url && key) {
       const db = createClient(url, key, { auth: { persistSession: false } });
       const [styles, products] = await Promise.all([
-        db.from('styles').select('id, created_at').eq('is_active', true).limit(2000),
-        db.from('products').select('id, created_at').eq('is_active', true).limit(2000),
+        db.from('styles').select('id, slug, created_at').eq('is_active', true).limit(2000),
+        db.from('products').select('id, slug, created_at').eq('is_active', true).limit(2000),
       ]);
       for (const s of styles.data ?? []) {
-        entries.push({ url: `${siteUrl}/styles/${s.id}`, lastModified: new Date(s.created_at), changeFrequency: 'weekly', priority: 0.7 });
+        entries.push({ url: `${siteUrl}/styles/${s.slug || s.id}`, lastModified: new Date(s.created_at), changeFrequency: 'weekly', priority: 0.7 });
       }
       for (const p of products.data ?? []) {
-        entries.push({ url: `${siteUrl}/shop/${p.id}`, lastModified: new Date(p.created_at), changeFrequency: 'weekly', priority: 0.6 });
+        entries.push({ url: `${siteUrl}/shop/${p.slug || p.id}`, lastModified: new Date(p.created_at), changeFrequency: 'weekly', priority: 0.6 });
       }
     }
   } catch {

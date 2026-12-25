@@ -1,4 +1,5 @@
 export interface Style {
+  slug?: string | null;
   id: string;
   name: string;
   gender: 'male' | 'female' | 'kid';

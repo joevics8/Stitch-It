@@ -1,3 +1,4 @@
+import { urlKey } from '@/lib/slug';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
@@ -206,7 +207,7 @@ export default async function StylesPage({ searchParams }: { searchParams: Searc
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-6">
             {styles.map((style) => (
-              <StyleCard key={style.id} style={style} href={cardHref(style.id)} />
+              <StyleCard key={style.id} style={style} href={cardHref(urlKey(style))} />
             ))}
           </div>
         )}

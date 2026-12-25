@@ -1,4 +1,5 @@
 export interface Product {
+  slug?: string | null;
   size_guide?: string | null;
   id: string;
   name: string;

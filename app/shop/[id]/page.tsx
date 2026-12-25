@@ -1,8 +1,9 @@
+import { keyColumn } from '@/lib/slug';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
 import Link from 'next/link';
 import { DEFAULT_PRODUCT_DELIVERY_COST } from '@/lib/cart';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { BadgeCheck, ChevronDown, Star } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { AddToBag } from '@/components/cart/AddToBag';
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic';
 
 async function getProduct(id: string): Promise<Product | null> {
   const supabase = createClient();
-  const { data } = await supabase.from('products').select('*').eq('id', id).single();
+  const { data } = await supabase.from('products').select('*').eq(keyColumn(id), id).single();
   return (data as Product) ?? null;
 }
 
@@ -49,6 +50,8 @@ function Section({ title, children, open = false }: { title: string; children: R
 export default async function ProductDetailsPage({ params }: { params: { id: string } }) {
   const product = await getProduct(params.id);
   if (!product || !product.is_active) notFound();
+  // Old ID links move to the readable address.
+  if (keyColumn(params.id) === 'id' && product.slug) permanentRedirect(`/shop/${product.slug}`);
 
   const supabase = createClient();
   const [{ data: reviewRows }, { data: sameCategory }, { data: others }] = await Promise.all([

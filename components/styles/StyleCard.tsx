@@ -1,5 +1,6 @@
 'use client';
 
+import { urlKey } from '@/lib/slug';
 import { FavoriteButton } from '@/components/styles/FavoriteButton';
 import Link from 'next/link';
 import type { Style } from '@/lib/styles';
@@ -9,7 +10,7 @@ export function StyleCard({ style, href }: { style: Style; href?: string }) {
   const image = style.images[0];
 
   return (
-    <Link href={href ?? `/styles/${style.id}`} className="block group">
+    <Link href={href ?? `/styles/${urlKey(style)}`} className="block group">
       <div className="relative aspect-[3/4] rounded-sm overflow-hidden bg-muted mb-2">
         {style.is_new && (
           <span className="absolute top-2 left-2 z-10 bg-[hsl(var(--verified))] text-white text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-sm">

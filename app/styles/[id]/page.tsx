@@ -1,7 +1,8 @@
+import { keyColumn } from '@/lib/slug';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { FavoriteButton } from '@/components/styles/FavoriteButton';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { StyleOrderPanel } from '@/components/styles/StyleOrderPanel';
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic';
 
 async function getStyle(id: string): Promise<Style | null> {
   const supabase = createClient();
-  const { data } = await supabase.from('styles').select('*').eq('id', id).single();
+  const { data } = await supabase.from('styles').select('*').eq(keyColumn(id), id).single();
   return (data as Style) ?? null;
 }
 
@@ -32,6 +33,8 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
 export default async function StyleDetailsPage({ params }: { params: { id: string } }) {
   const style = await getStyle(params.id);
   if (!style) notFound();
+  // Old ID links move to the readable address.
+  if (keyColumn(params.id) === 'id' && style.slug) permanentRedirect(`/styles/${style.slug}`);
 
 
   const onSale = style.compare_at_price && style.compare_at_price > style.price;

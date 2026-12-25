@@ -1,5 +1,6 @@
+import { keyColumn } from '@/lib/slug';
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { CustomizeForm } from '@/components/customize/CustomizeForm';
 import { type Style } from '@/lib/styles';
@@ -23,8 +24,12 @@ export default async function CustomizePage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/login?redirect=/customize/${params.styleId}${searchParams.measurementId ? `?measurementId=${searchParams.measurementId}` : ''}`);
 
-  const { data: style } = await supabase.from('styles').select('*').eq('id', params.styleId).single();
+  const { data: style } = await supabase.from('styles').select('*').eq(keyColumn(params.styleId), params.styleId).single();
   if (!style) notFound();
+  if (keyColumn(params.styleId) === 'id' && style.slug) {
+    const query = searchParams.measurementId ? `?measurementId=${encodeURIComponent(searchParams.measurementId)}` : '';
+    permanentRedirect(`/customize/${style.slug}${query}`);
+  }
 
   let measurementProfile: { id: string; name: string } | null = null;
   if (searchParams.measurementId) {

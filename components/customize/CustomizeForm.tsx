@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
 import { formatNaira, type Style } from '@/lib/styles';
 import { EXPRESS_DELIVERY_FEE } from '@/lib/orders';
+import { urlKey } from '@/lib/slug';
 import { FITS, styleNotes } from '@/lib/styles';
 
 const COLORS = ['Default', 'Black', 'Blue', 'Red', 'Green', 'Purple', 'Yellow', 'Grey'];
@@ -45,7 +46,7 @@ export function CustomizeForm({ style, initialMeasurementProfile, allMeasurement
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        router.push(`/login?redirect=/customize/${style.id}`);
+        router.push(`/login?redirect=/customize/${urlKey(style)}`);
         return;
       }
 
@@ -89,7 +90,7 @@ export function CustomizeForm({ style, initialMeasurementProfile, allMeasurement
 
   return (
     <div className="max-w-lg md:max-w-2xl mx-auto px-4 py-8 pb-32 md:pb-16">
-      <Link href={`/styles/${style.id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground mb-4 hover:text-foreground">
+      <Link href={`/styles/${urlKey(style)}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground mb-4 hover:text-foreground">
         <ChevronLeft className="h-4 w-4" /> Back to style
       </Link>
 
