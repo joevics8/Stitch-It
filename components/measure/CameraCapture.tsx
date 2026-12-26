@@ -26,6 +26,8 @@ const SLOT_LABEL: Record<Slot, string> = {
 };
 
 interface Props {
+  /** A front photo taken earlier, shown as a thumbnail when starting on photo 2. */
+  existingFront?: string | null;
   /** Which photo to start on. The camera stays open and moves on to the other one by itself. */
   startSlot: Slot;
   /**
@@ -47,14 +49,14 @@ const COUNTDOWN_SECONDS = 10;
  * In-page camera with a self-timer and a body outline, so one person can
  * prop the phone up, press start, and step into position.
  */
-export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable, single }: Props) {
+export function CameraCapture({ startSlot, onCapture, onClose, onUnavailable, single, existingFront }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [facing, setFacing] = useState<'user' | 'environment'>(single ? 'environment' : 'user');
   const [count, setCount] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const [slot, setSlot] = useState<Slot>(startSlot);
-  const [frontThumb, setFrontThumb] = useState<string | null>(null);
+  const [frontThumb, setFrontThumb] = useState<string | null>(existingFront ?? null);
   const [banner, setBanner] = useState<string | null>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const [muted, setMutedState] = useState(false);

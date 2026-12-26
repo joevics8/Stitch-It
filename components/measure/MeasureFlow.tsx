@@ -415,6 +415,29 @@ export function MeasureFlow() {
     setSavedProfileId(null);
   };
 
+  /** Wipe every photo/video and begin again at photo 1 (height is kept). */
+  const startFresh = () => {
+    videoPool.current = null;
+    setVideoAgreement(null);
+    setVideoProgress(null);
+    setPhotoProgress(null);
+    setWorking(null);
+    setVideoOpen(false);
+    setCameraSlot(null);
+    setRawFrontDataUrl(null);
+    setRawSideDataUrl(null);
+    setFrontMeta(undefined);
+    setSideMeta(undefined);
+    setFront(null);
+    setSide(null);
+    setGeometric(null);
+    setResult(null);
+    setTiltNotes([]);
+    setFailedShots([]);
+    setError(null);
+    setStep(heightCm ? 'front' : 'height');
+  };
+
   /** "Upload video": pick a file from the gallery and go straight to analysis. */
   const handleVideoFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -547,6 +570,7 @@ export function MeasureFlow() {
       {cameraSlot && (
         <CameraCapture
           startSlot={cameraSlot}
+          existingFront={cameraSlot === 'side' ? rawFrontDataUrl : null}
           onCapture={(slot, dataUrl, meta) => {
             // The camera stays open between the two shots; it closes after the side photo.
             if (slot === 'side') setCameraSlot(null);
@@ -656,6 +680,26 @@ export function MeasureFlow() {
 
       {(step === 'front' || step === 'side') && (
         <Card className="p-5 text-center">
+          {step === 'side' && rawFrontDataUrl && (
+            <div className="mb-4 flex items-center gap-3 rounded-xl border border-border bg-[hsl(var(--paper))] p-2 text-left">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={rawFrontDataUrl} alt="Your saved front photo" className="h-14 w-11 shrink-0 rounded-lg object-cover" />
+              <div className="flex-1 text-xs">
+                <p className="font-semibold">Photo 1 saved ✓</p>
+                <button
+                  type="button"
+                  className="mt-0.5 font-medium text-[hsl(var(--verified))] underline"
+                  onClick={() => {
+                    setRawFrontDataUrl(null);
+                    setFrontMeta(undefined);
+                    setStep('front');
+                  }}
+                >
+                  Retake photo 1
+                </button>
+              </div>
+            </div>
+          )}
           <div className="mx-auto mb-4 h-14 w-14 rounded-full bg-[hsl(var(--verified))]/10 flex items-center justify-center">
             <Camera className="h-6 w-6 text-[hsl(var(--verified))]" />
           </div>
@@ -713,6 +757,11 @@ export function MeasureFlow() {
                 </Button>
               </div>
             </div>
+          )}
+          {(step === 'side' || front || side || rawFrontDataUrl || rawSideDataUrl) && (
+            <button type="button" onClick={startFresh} className="mt-4 text-xs text-muted-foreground underline">
+              Start fresh
+            </button>
           )}
         </Card>
       )}
