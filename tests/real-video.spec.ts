@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fixture from './fixtures/real-video-frames.json';
-import { scoreFrames, selectCandidates, type FrameStat } from '@/lib/video-frames';
+import { adaptiveScan, scoreFrames, selectCandidates, type FrameStat } from '@/lib/video-frames';
 import type { NamedLandmark } from '@/lib/pose';
 
 /**
@@ -72,5 +72,28 @@ describe('real pose output on a real video', () => {
       if (s.front.length) expect(truthOf.get(s.front[0].id), `run ${run}`).toBe('front');
       if (s.side.length) expect(truthOf.get(s.side[0].id), `run ${run}`).toBe('side');
     }
+  });
+});
+
+describe('adaptive scan on the real video (real pose output, ~15 frames)', () => {
+  // The fixture was measured at 48 times; a sampler returns whichever measured frame is nearest in time.
+  const sampler = async (t: number) => {
+    const nearest = frames.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
+    return { landmarks: nearest.landmarks, sharpness: nearest.sharpness, brightness: nearest.brightness };
+  };
+  it('still finds a true front and a true side while looking at far fewer frames', async () => {
+    let looked = 0;
+    const counted = async (t: number) => {
+      looked++;
+      return sampler(t);
+    };
+    const got = await adaptiveScan((fixture as { duration: number }).duration, counted);
+    expect(looked).toBeLessThanOrEqual(15);
+    const sel = selectCandidates(scoreFrames(got));
+    const nearestLabel = (t: number) => labelAt(frames.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a)).t);
+    expect(sel.front.length).toBeGreaterThan(0);
+    expect(sel.side.length).toBeGreaterThan(0);
+    expect(nearestLabel(sel.front[0].t)).toBe('front');
+    expect(nearestLabel(sel.side[0].t)).toBe('side');
   });
 });

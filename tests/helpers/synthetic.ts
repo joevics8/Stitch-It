@@ -147,3 +147,25 @@ export const angDiff = (a: number, b: number) => {
   const d = Math.abs(((a - b) % 360) + 360) % 360;
   return d > 180 ? 360 - d : d;
 };
+
+/** A video you can query at any time — counts how many frames get looked at. */
+export function makeSampler(seed: number, o: SimOptions = {}) {
+  const r = rng(seed);
+  const duration = o.duration ?? 12 + r.next() * 8;
+  const yawFn = o.yaw ?? uniformTurn;
+  const state = { calls: 0 };
+  const sampler = async (t: number) => {
+    state.calls++;
+    const yaw = yawFn(t, duration);
+    const dt = 0.1;
+    const speed = Math.abs(yawFn(Math.min(duration, t + dt), duration) - yawFn(Math.max(0, t - dt), duration)) / (2 * dt);
+    const blurry = speed > (o.blurAbove ?? 70);
+    const dropped = r.next() < (o.dropout ?? 0);
+    return {
+      landmarks: dropped ? [] : poseAtYaw(yaw + (r.next() - 0.5) * 2, r, o),
+      sharpness: (blurry ? 20 : 120) * (0.85 + r.next() * 0.3),
+      brightness: 0.45 + r.gauss() * 0.04,
+    };
+  };
+  return { duration, sampler, state, yawAt: (t: number) => yawFn(t, duration) };
+}

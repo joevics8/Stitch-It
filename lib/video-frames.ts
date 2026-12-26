@@ -87,6 +87,119 @@ export function planSampleTimes(duration: number, opts: PlanOptions = {}): numbe
   return Array.from({ length: count }, (_, i) => margin + (span * i) / (count - 1));
 }
 
+// ─────────────────────── coarse-to-fine scanning ───────────────────────
+
+/** A handful of evenly spread times for the first, rough pass. */
+export function planCoarseTimes(duration: number, count = 7, marginSeconds = 0.2): number[] {
+  if (!finite(duration) || duration <= 0) return [];
+  const margin = duration > marginSeconds * 4 ? marginSeconds : 0;
+  const span = duration - margin * 2;
+  if (span <= 0) return [];
+  const n = clamp(Math.floor(count), 1, 24);
+  if (n === 1) return [margin + span / 2];
+  return Array.from({ length: n }, (_, i) => margin + (span * i) / (n - 1));
+}
+
+export interface RefineOptions {
+  /** Time between coarse samples. */
+  step: number;
+  lo: number;
+  hi: number;
+  /** Coarse frames closest to each target pose to refine around. */
+  perTarget?: number;
+  /** New frames added around each of them. */
+  newPerFrame?: number;
+  existing: number[];
+  minGap?: number;
+}
+
+/**
+ * After the rough pass: where in the video are we closest to facing the camera (0°) and to
+ * side-on (90°)? Returns extra times to sample around those moments only.
+ */
+export function planRefineTimes(coarse: ScoredFrame[], o: RefineOptions): number[] {
+  const { step, lo, hi, perTarget = 2, newPerFrame = 2, existing, minGap = 0.15 } = o;
+  if (!(step > 0) || !finite(lo) || !finite(hi) || hi <= lo) return [];
+  const usable = coarse.filter((f) => f.landmarks.length >= 8 && finite(f.yawDeg) && f.visibility >= 0.3);
+  const out: number[] = [];
+  for (const target of [0, 90]) {
+    const ranked = [...usable].sort((a, b) => Math.abs(a.yawDeg - target) - Math.abs(b.yawDeg - target));
+    const chosen: ScoredFrame[] = [];
+    for (const f of ranked) {
+      if (chosen.every((c) => Math.abs(c.t - f.t) >= step * 1.5)) chosen.push(f);
+      if (chosen.length >= perTarget) break;
+    }
+    for (const c of chosen) {
+      for (let i = 0; i < newPerFrame; i++) {
+        const offset = (i - (newPerFrame - 1) / 2) * ((2 * step) / (newPerFrame + 1));
+        out.push(clamp(c.t + offset, lo, hi));
+      }
+    }
+  }
+  const taken = [...existing];
+  const result: number[] = [];
+  for (const t of out.sort((a, b) => a - b)) {
+    if (taken.every((e) => Math.abs(e - t) >= minGap)) {
+      taken.push(t);
+      result.push(t);
+    }
+  }
+  return result;
+}
+
+/** Measures one frame at time t (seek + pose + sharpness). Supplied by the caller. */
+export type FrameSampler = (t: number) => Promise<{ landmarks: NamedLandmark[]; sharpness: number; brightness: number }>;
+
+export interface ScanOptions {
+  coarse?: number;
+  perTarget?: number;
+  newPerFrame?: number;
+  onProgress?: (done: number, totalEstimate: number) => void;
+  shouldStop?: () => boolean;
+}
+
+/**
+ * Samples a handful of frames across the video, then a few more near the front-facing and
+ * side-on moments. Typically ~15 frames instead of scanning every 0.3 s.
+ */
+export async function adaptiveScan(duration: number, sample: FrameSampler, opts: ScanOptions = {}): Promise<FrameStat[]> {
+  const { coarse = 7, perTarget = 2, newPerFrame = 2, onProgress, shouldStop } = opts;
+  const coarseTimes = planCoarseTimes(duration, coarse);
+  if (coarseTimes.length === 0) return [];
+  const totalEstimate = coarseTimes.length + 2 * perTarget * newPerFrame;
+  const frames: FrameStat[] = [];
+  const take = async (t: number) => {
+    if (shouldStop?.()) return;
+    const s = await sample(t);
+    frames.push({ id: frames.length, t, ...s });
+    onProgress?.(frames.length, Math.max(totalEstimate, frames.length));
+  };
+
+  for (const t of coarseTimes) await take(t);
+  const step = coarseTimes.length > 1 ? coarseTimes[1] - coarseTimes[0] : duration / 2;
+  const extra = planRefineTimes(scoreFrames(frames), {
+    step,
+    lo: coarseTimes[0],
+    hi: coarseTimes[coarseTimes.length - 1],
+    perTarget,
+    newPerFrame,
+    existing: frames.map((f) => f.t),
+  });
+  for (const t of extra) await take(t);
+
+  // Safety net: if the quick pass did not find both a front-facing and a side-on moment
+  // (e.g. the person was briefly out of view), scan more densely before giving up.
+  const quick = selectCandidates(scoreFrames(frames));
+  const sawSomeone = frames.some((f) => f.landmarks.length >= 8);
+  if (sawSomeone && (quick.front.length === 0 || quick.side.length === 0)) {
+    const fill = planSampleTimes(duration, { maxFrames: 24, minGapSeconds: 0.5 }).filter((t) =>
+      frames.every((f) => Math.abs(f.t - t) >= 0.15)
+    );
+    for (const t of fill) await take(t);
+  }
+  return frames.sort((a, b) => a.t - b.t);
+}
+
 // ─────────────────────── image-quality primitives ───────────────────────
 
 /** Variance of the 3×3 Laplacian of a grayscale image: a standard focus measure. */
@@ -232,6 +345,7 @@ export function framingOk(landmarks: NamedLandmark[]): boolean {
 
 // ─────────────────────────── sequence scoring ───────────────────────────
 
+/** Body movement between two frames, in torso-lengths. */
 function motionBetween(a: NamedLandmark[], b: NamedLandmark[]): number | null {
   const names = ['left_shoulder', 'right_shoulder', 'left_hip', 'right_hip', 'left_ankle', 'right_ankle', 'nose'];
   const ds: number[] = [];
@@ -272,17 +386,18 @@ export function scoreFrames(frames: FrameStat[], _opts: ScoreOptions = {}): Scor
     const vis = hasBody ? keyVisibility(f.landmarks) : 0;
     const fits = hasBody && framingOk(f.landmarks);
 
-    // Stillness from the nearest neighbours that have a body.
-    const motions: number[] = [];
+    // Stillness from the nearest neighbours that have a body. Frames are not evenly spaced
+    // (coarse-to-fine scanning), so movement is judged per second, not per frame.
+    const speeds: number[] = [];
     for (const j of [i - 1, i + 1]) {
       const nb = sorted[j];
       if (nb && nb.landmarks.length >= 8 && hasBody) {
         const m = motionBetween(f.landmarks, nb.landmarks);
-        if (m !== null) motions.push(m);
+        if (m !== null) speeds.push(m / Math.max(Math.abs(nb.t - f.t), 0.1));
       }
     }
-    const motion = motions.length ? Math.max(...motions) : 0.05;
-    const stillness = clamp(1 - motion / 0.12, 0, 1);
+    const speed = speeds.length ? Math.max(...speeds) : 0.15;
+    const stillness = clamp(1 - speed / 0.4, 0, 1);
 
     const sharpRel = clamp(f.sharpness / sharpRef, 0, 1.2) / 1.2;
     const lightOk = f.brightness >= 0.18 && f.brightness <= 0.88 ? 1 : 0.4;

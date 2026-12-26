@@ -24,8 +24,8 @@ import {
   consensusMeasurements,
   grayFromRGBA,
   laplacianVariance,
+  adaptiveScan,
   parseFramePick,
-  planSampleTimes,
   scoreFrames,
   selectCandidates,
   type FrameStat,
@@ -249,18 +249,23 @@ export async function analyzeVideo(blob: Blob, opts: AnalyzeOptions): Promise<Vi
       throw new VideoAnalysisError('That video is too short. Record at least 10 seconds while you turn slowly.', 'too_short');
     }
 
-    // ── Pass 1: scan the whole video cheaply ──
-    const times = planSampleTimes(duration);
-    const stats: FrameStat[] = [];
-    for (let i = 0; i < times.length; i++) {
-      checkAbort(signal);
-      report(`Scanning frames ${i + 1}/${times.length}…`, 5 + (i / times.length) * 55);
-      await seekTo(video, times[i]);
-      const canvas = drawFrame(video, 640);
-      const landmarks = await detectLandmarksFast(canvas);
-      const { sharpness, brightness } = landmarks.length ? regionStats(canvas, landmarks) : { sharpness: 0, brightness: 0.5 };
-      stats.push({ id: i, t: times[i], landmarks, sharpness, brightness });
-    }
+    // ── Pass 1: a quick look at ~7 spread-out frames, then a few more only near the
+    //    front-facing and side-on moments (≈15 frames instead of scanning every 0.3 s) ──
+    const stats: FrameStat[] = await adaptiveScan(
+      duration,
+      async (t) => {
+        await seekTo(video, t);
+        const canvas = drawFrame(video, 640);
+        const landmarks = await detectLandmarksFast(canvas);
+        const { sharpness, brightness } = landmarks.length ? regionStats(canvas, landmarks) : { sharpness: 0, brightness: 0.5 };
+        return { landmarks, sharpness, brightness };
+      },
+      {
+        shouldStop: () => !!signal?.aborted,
+        onProgress: (done, total) => report(`Looking at the video (${done}/${total})…`, 5 + (done / total) * 55),
+      }
+    );
+    checkAbort(signal);
 
     const scored = scoreFrames(stats);
     const withBody = scored.filter((f) => f.landmarks.length >= 8).length;
